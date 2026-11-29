@@ -314,7 +314,7 @@
     line-height: 1.2;
   }
 
-  /* Модальное окно входящего звонка */
+  /* Модальное окно входящего звонка / запроса */
   .incoming-modal-card {
     background: linear-gradient(160deg, #1e334a 0%, #132030 100%);
     border: 1px solid rgba(255,255,255,0.14);
@@ -343,7 +343,7 @@
   .incoming-avatar-box img { width: 100%; height: 100%; object-fit: cover; }
   .incoming-sub { font-size: 13px; color: var(--green); font-weight: 600; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.5px; }
   .incoming-caller { font-size: 22px; font-weight: 700; margin-bottom: 4px; }
-  .incoming-type { font-size: 14px; color: var(--muted); margin-bottom: 24px; }
+  .incoming-type { font-size: 14px; color: var(--muted); margin-bottom: 24px; line-height: 1.35; }
   .incoming-actions { display: flex; justify-content: center; gap: 36px; }
 
   .messages { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 8px; }
@@ -390,7 +390,6 @@
   }
   .avatar-preview-lg img { width: 100%; height: 100%; object-fit: cover; }
 
-  /* Секция устройств аккаунта */
   .devices-section {
     margin-top: 14px;
     padding-top: 14px;
@@ -469,7 +468,7 @@
   .img-viewer.open { display: flex; }
   .img-viewer img { max-width: 95%; max-height: 95%; border-radius: 8px; }
 
-  .toast { position: fixed; bottom: 75px; left: 50%; transform: translateX(-50%); background: #243447; color: #fff; padding: 8px 16px; border-radius: 20px; font-size: 13px; opacity: 0; pointer-events: none; transition: 0.2s; z-index: 300; text-align: center; max-width: 90%; }
+  .toast { position: fixed; bottom: 75px; left: 50%; transform: translateX(-50%); background: #243447; color: #fff; padding: 9px 18px; border-radius: 20px; font-size: 13px; opacity: 0; pointer-events: none; transition: 0.2s; z-index: 300; text-align: center; max-width: 92%; box-shadow: 0 6px 20px rgba(0,0,0,0.4); }
   .toast.show { opacity: 1; }
 
   @media (max-width: 720px) {
@@ -751,7 +750,7 @@ if (!state) {
   state = {
     myId: id,
     accountId: id,
-    linkedDevices: {}, // deviceId -> { label, linkedAt }
+    linkedDevices: {},
     myName: "",
     myAvatar: "",
     photoQual: 0.75,
@@ -768,13 +767,13 @@ function saveState() {
 }
 
 let activePeer = null;
-const peers = {}; // peerId -> { pc, dc, online, seenOnline, iceQueue, p2pTimer, makingOffer, ignoreOffer, isSettingRemoteAnswerPending }
+const peers = {};
 let localStream = null;
 let mqttClient = null;
 let mqttConnected = false;
 
-let pendingLinkRequest = null; // { fromDeviceId, accountId, name, avatar, devices }
-let pendingIncomingCall = null; // { peerId, video, callerName, avatar }
+let pendingLinkRequest = null;
+let pendingIncomingCall = null;
 let callPeerId = null;
 let callConnected = false;
 let callTimeoutTimer = null;
@@ -802,7 +801,7 @@ function toast(txt) {
   const el = document.getElementById("toast");
   el.textContent = txt;
   el.classList.add("show");
-  setTimeout(() => el.classList.remove("show"), 2600);
+  setTimeout(() => el.classList.remove("show"), 3200);
 }
 
 function copyMyId() {
@@ -822,7 +821,61 @@ function renderAvatarContent(containerEl, avatarDataUrl, fallbackLabel) {
   }
 }
 
-// --- Звуковой сигнал вызова (без внешних файлов) ---
+// --- Умный запрос камеры и микрофона (исправление для ПК и мобильных) ---
+async function acquireMediaStream(wantVideo) {
+  if (!window.isSecureContext && location.hostname !== "localhost" && location.hostname !== "127.0.0.1") {
+    throw new Error("INSECURE_CONTEXT");
+  }
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    throw new Error("NO_MEDIA_API");
+  }
+
+  const audioConstraints = { echoCancellation: true, noiseSuppression: true, autoGainControl: true };
+
+  if (wantVideo) {
+    try {
+      // На ПК не задаём жёсткий facingMode: "user", чтобы не ломать USB-камеры
+      const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+      const videoConstraints = isMobile ? { facingMode: currentFacingMode } : true;
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: audioConstraints, video: videoConstraints });
+      return { stream, hasVideo: stream.getVideoTracks().length > 0, fallbackAudioOnly: false };
+    } catch (err) {
+      // Если пользователь явно запретил доступ — пробрасываем ошибку
+      if (err && (err.name === "NotAllowedError" || err.name === "PermissionDeniedError")) {
+        throw err;
+      }
+      // Если на ПК нет веб-камеры или она занята — автоматически пробуем только микрофон
+      try {
+        const audioOnlyStream = await navigator.mediaDevices.getUserMedia({ audio: audioConstraints, video: false });
+        return { stream: audioOnlyStream, hasVideo: false, fallbackAudioOnly: true };
+      } catch (audioErr) {
+        throw err;
+      }
+    }
+  } else {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: audioConstraints, video: false });
+    return { stream, hasVideo: false, fallbackAudioOnly: false };
+  }
+}
+
+function formatMediaError(err) {
+  if (!err) return "Нет доступа к микрофону или камере";
+  if (err.message === "INSECURE_CONTEXT") {
+    return "Браузер блокирует камеру на file://. Откройте сайт через localhost или HTTPS";
+  }
+  if (err.name === "NotAllowedError" || err.name === "PermissionDeniedError") {
+    return "Доступ запрещён в настройках браузера (нажмите на значок замка в адресной строке)";
+  }
+  if (err.name === "NotFoundError" || err.name === "DevicesNotFoundError") {
+    return "Камера или микрофон не найдены на этом устройстве";
+  }
+  if (err.name === "NotReadableError" || err.name === "TrackStartError") {
+    return "Камера или микрофон уже заняты другой программой";
+  }
+  return "Не удалось получить доступ к камере/микрофону";
+}
+
+// --- Звуковой сигнал вызова ---
 function startRingtone(isIncoming) {
   stopRingtone();
   const playBeep = () => {
@@ -920,11 +973,13 @@ function connectBroker() {
       const from = env.from;
       const msg = await decryptPayload(from, env.box);
 
-      // Служебные пакеты привязки устройств не создают обычный чат
       if (msg.t && msg.t.startsWith("dev_")) {
         handleDevicePacket(from, msg);
         return;
       }
+
+      // Игнорируем случайные ping/pong от собственных связанных устройств
+      if (state.linkedDevices[from]) return;
 
       if (!state.chats[from]) {
         state.chats[from] = { name: "", avatar: "", messages: [] };
@@ -942,7 +997,7 @@ async function sendSignal(peerId, obj) {
   mqttClient.publish("p2pchat/v2/inbox/" + peerId, env, { qos: 0 });
 }
 
-// --- Объединение устройств в 1 аккаунт ---
+// --- Объединение устройств в 1 аккаунт и мгновенная синхронизация ---
 function getDeviceName() {
   const ua = navigator.userAgent;
   if (/Android/i.test(ua)) return "Android устройство";
@@ -987,7 +1042,6 @@ function respondLinkRequest(allowed) {
     return;
   }
 
-  // Объединяем аккаунт: принимаем accountId инициатора и список его устройств
   state.accountId = req.accountId;
   const mergedDevices = { ...(req.devices || {}), ...(state.linkedDevices || {}) };
   mergedDevices[req.fromDeviceId] = { label: req.deviceLabel || "Устройство" };
@@ -997,14 +1051,12 @@ function respondLinkRequest(allowed) {
   if (!state.myName && req.name) state.myName = req.name;
   if (!state.myAvatar && req.avatar) state.myAvatar = req.avatar;
 
-  // Удаляем случайный пустой чат с этим устройством, если он создался
   delete state.chats[req.fromDeviceId];
 
   saveState();
   renderChatList();
   renderLinkedDevicesList();
 
-  // Отправляем подтверждение и полный снимок чатов обратно
   sendSignal(req.fromDeviceId, {
     t: "dev_link_accept",
     accountId: state.accountId,
@@ -1027,11 +1079,29 @@ function removeLinkedDevice(devId) {
   toast("Устройство отвязано");
 }
 
+// Мгновенная пересылка одного нового сообщения на остальные устройства аккаунта
+function broadcastMessageToLinkedDevices(peerId, peerChatMeta, msgObj) {
+  const devIds = Object.keys(state.linkedDevices || {});
+  if (devIds.length === 0) return;
+  if (peerId === state.myId || state.linkedDevices[peerId]) return;
+
+  devIds.forEach(devId => {
+    if (devId === state.myId) return;
+    sendSignal(devId, {
+      t: "dev_msg",
+      accountId: state.accountId,
+      peerId,
+      peerName: peerChatMeta?.name || "",
+      peerAvatar: peerChatMeta?.avatar || "",
+      msg: msgObj
+    });
+  });
+}
+
 function syncWithLinkedDevices() {
   const devIds = Object.keys(state.linkedDevices || {});
   if (devIds.length === 0) return;
 
-  // Собираем компактный снимок сообщений (без тяжёлых картинок, если их слишком много, или последние 60 сообщений на чат)
   const compactChats = {};
   Object.entries(state.chats).forEach(([peerId, chat]) => {
     if (peerId === state.myId || state.linkedDevices[peerId]) return;
@@ -1039,7 +1109,7 @@ function syncWithLinkedDevices() {
       name: chat.name || "",
       avatar: chat.avatar || "",
       customName: !!chat.customName,
-      messages: (chat.messages || []).slice(-60)
+      messages: (chat.messages || []).slice(-80)
     };
   });
 
@@ -1086,7 +1156,7 @@ function mergeAccountChats(incomingChats) {
     const existingMids = new Set(state.chats[peerId].messages.map(m => String(m.mid)));
     (incChat.messages || []).forEach(m => {
       if (!existingMids.has(String(m.mid))) {
-        state.chats[peerId].messages.push(m);
+        state.chats[peerId].messages.push({ ...m });
         existingMids.add(String(m.mid));
         changed = true;
       }
@@ -1127,10 +1197,40 @@ function handleDevicePacket(from, msg) {
     if (activePeer) renderMessages();
     syncWithLinkedDevices();
     toast("Устройство успешно добавлено в аккаунт");
+  } else if (msg.t === "dev_msg") {
+    // Мгновенное получение сообщения с другого устройства того же аккаунта
+    if (!state.linkedDevices[from] && msg.accountId !== state.accountId) return;
+    if (!state.linkedDevices[from]) {
+      state.linkedDevices[from] = { label: "Устройство аккаунта" };
+      delete state.chats[from];
+    }
+    const peerId = msg.peerId;
+    if (!peerId || peerId === state.myId || state.linkedDevices[peerId]) return;
+
+    if (!state.chats[peerId]) {
+      state.chats[peerId] = {
+        name: msg.peerName || "",
+        avatar: msg.peerAvatar || "",
+        messages: []
+      };
+    } else {
+      if (!state.chats[peerId].name && msg.peerName) state.chats[peerId].name = msg.peerName;
+      if (!state.chats[peerId].avatar && msg.peerAvatar) state.chats[peerId].avatar = msg.peerAvatar;
+    }
+
+    const m = msg.msg;
+    if (m && !state.chats[peerId].messages.some(x => String(x.mid) === String(m.mid))) {
+      state.chats[peerId].messages.push({ ...m });
+      saveState();
+      renderChatList();
+      if (activePeer === peerId) renderMessages();
+      else if (!m.me) toast("Новое сообщение");
+    }
   } else if (msg.t === "dev_sync") {
     if (!state.linkedDevices[from] && msg.accountId !== state.accountId) return;
     if (!state.linkedDevices[from]) {
       state.linkedDevices[from] = { label: msg.deviceLabel || "Устройство" };
+      delete state.chats[from];
     }
     if (msg.devices) {
       Object.entries(msg.devices).forEach(([id, info]) => {
@@ -1166,7 +1266,6 @@ function renderLinkedDevicesList() {
   container.innerHTML = "";
   const entries = Object.entries(state.linkedDevices || {});
 
-  // Текущее устройство
   const selfDiv = document.createElement("div");
   selfDiv.className = "device-chip";
   selfDiv.innerHTML = `
@@ -1211,7 +1310,7 @@ setInterval(() => {
 
 connectBroker();
 
-// --- WebRTC P2P и звонки (с защитой от Glare и стабильной передачей медиа) ---
+// --- WebRTC P2P и звонки ---
 function ensurePeerObj(peerId) {
   if (!peers[peerId]) {
     peers[peerId] = {
@@ -1460,21 +1559,21 @@ async function handleIncomingPacket(peerId, data) {
       p.iceQueue.push(data.candidate);
     }
   } else if (data.t === "msg" || data.t === "img") {
-    if (data.mid && state.chats[peerId].messages.some(m => m.mid === data.mid)) return;
-    state.chats[peerId].messages.push({
-      mid: data.mid || Date.now(),
+    if (data.mid && state.chats[peerId].messages.some(m => String(m.mid) === String(data.mid))) return;
+    const incomingMsgObj = {
+      mid: data.mid || (Date.now() + "_" + Math.random()),
       me: false,
       type: data.t,
       content: data.content,
       time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
-    });
+    };
+    state.chats[peerId].messages.push(incomingMsgObj);
     saveState();
     renderChatList();
     if (activePeer === peerId) renderMessages();
     else toast("Новое сообщение");
 
-    // Синхронизируем полученное сообщение с остальными устройствами аккаунта
-    syncWithLinkedDevices();
+    broadcastMessageToLinkedDevices(peerId, state.chats[peerId], incomingMsgObj);
   } else if (data.t === "call_req") {
     showIncomingCallPrompt(peerId, !!data.video, data.name || "");
   } else if (data.t === "call_accept") {
@@ -1569,14 +1668,14 @@ async function acceptIncomingCall() {
     currentFacingMode = "user";
     callConnected = true;
 
-    localStream = await navigator.mediaDevices.getUserMedia({
-      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
-      video: video ? { facingMode: currentFacingMode } : false
-    });
+    const mediaRes = await acquireMediaStream(video);
+    localStream = mediaRes.stream;
 
-    if (video) {
+    if (mediaRes.hasVideo) {
       isVideoEnabled = true;
       document.getElementById("localVideo").srcObject = localStream;
+    } else if (mediaRes.fallbackAudioOnly) {
+      toast("Камера недоступна — принят голосовой звонок");
     }
 
     openCallOverlay(peerId, "Соединение...");
@@ -1599,7 +1698,7 @@ async function acceptIncomingCall() {
   } catch (e) {
     callConnected = false;
     sendSignal(peerId, { t: "call_reject" });
-    toast("Разрешите доступ к микрофону или камере");
+    toast(formatMediaError(e));
   }
 }
 
@@ -1696,25 +1795,25 @@ function updateCallControlsUI() {
 async function startCall(withVideo = false) {
   if (!activePeer || callPeerId) return;
   isMicMuted = false;
-  isVideoEnabled = withVideo;
+  isVideoEnabled = false;
   currentFacingMode = "user";
   callConnected = false;
 
   try {
-    const constraints = {
-      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
-      video: withVideo ? { facingMode: currentFacingMode } : false
-    };
-    localStream = await navigator.mediaDevices.getUserMedia(constraints);
-    if (withVideo) {
+    const mediaRes = await acquireMediaStream(withVideo);
+    localStream = mediaRes.stream;
+    isVideoEnabled = mediaRes.hasVideo;
+
+    if (isVideoEnabled) {
       document.getElementById("localVideo").srcObject = localStream;
+    } else if (mediaRes.fallbackAudioOnly) {
+      toast("Камера не найдена — запущен голосовой звонок");
     }
 
     const targetPeer = activePeer;
     openCallOverlay(targetPeer, "Вызов...");
     startRingtone(false);
 
-    // Если P2P уже открыт — просто добавляем треки и пересогласуем, иначе создаём новое соединение
     const p = ensurePeerObj(targetPeer);
     if (p.pc && p.pc.connectionState === "connected") {
       const senders = p.pc.getSenders();
@@ -1728,9 +1827,8 @@ async function startCall(withVideo = false) {
       await initWebRTC(targetPeer, true);
     }
 
-    sendSignal(targetPeer, { t: "call_req", video: withVideo, name: state.myName });
+    sendSignal(targetPeer, { t: "call_req", video: isVideoEnabled, name: state.myName });
 
-    // Автоотмена, если собеседник не ответил за 45 секунд
     if (callTimeoutTimer) clearTimeout(callTimeoutTimer);
     callTimeoutTimer = setTimeout(() => {
       if (callPeerId === targetPeer && !callConnected) {
@@ -1741,7 +1839,7 @@ async function startCall(withVideo = false) {
   } catch (e) {
     isVideoEnabled = false;
     stopRingtone();
-    toast("Нет доступа к микрофону или камере");
+    toast(formatMediaError(e));
   }
 }
 
@@ -1758,8 +1856,9 @@ async function toggleVideoCall() {
 
   if (!isVideoEnabled) {
     try {
+      const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
       const vidStream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: currentFacingMode }
+        video: isMobile ? { facingMode: currentFacingMode } : true
       });
       const videoTrack = vidStream.getVideoTracks()[0];
       localStream.addTrack(videoTrack);
@@ -1778,7 +1877,7 @@ async function toggleVideoCall() {
       sendSignal(callPeerId, { t: "call_video_state", video: true });
       updateCallControlsUI();
     } catch (e) {
-      toast("Не удалось включить камеру");
+      toast(formatMediaError(e));
     }
   } else {
     localStream.getVideoTracks().forEach(t => {
@@ -1878,7 +1977,7 @@ function sendText() {
   renderMessages();
   renderChatList();
   sendDataToPeer(activePeer, { mid, t: "msg", content: txt });
-  syncWithLinkedDevices();
+  broadcastMessageToLinkedDevices(activePeer, state.chats[activePeer], msg);
 }
 
 function handlePhoto(e) {
@@ -1897,18 +1996,19 @@ function handlePhoto(e) {
       const dataUrl = canvas.toDataURL("image/jpeg", Number(state.photoQual));
 
       const mid = state.myId.slice(0, 6) + "_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5);
-      state.chats[activePeer].messages.push({
+      const msg = {
         mid,
         me: true,
         type: "img",
         content: dataUrl,
         time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
-      });
+      };
+      state.chats[activePeer].messages.push(msg);
       saveState();
       renderMessages();
       renderChatList();
       sendDataToPeer(activePeer, { mid, t: "img", content: dataUrl });
-      syncWithLinkedDevices();
+      broadcastMessageToLinkedDevices(activePeer, state.chats[activePeer], msg);
     };
     img.src = ev.target.result;
   };
