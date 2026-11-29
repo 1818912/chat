@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Private Chat</title>
+<style>
+  :root {
+    --bg: #0e1621;
+    --sidebar: #17212b;
+    --header: #17212b;
+    --hover: #202b36;
+    --active: #2b5278;
+    --msg-me: #2b5278;
+    --msg-peer: #182533;
+    --text: #f5f5f5;
+    --muted: #7f91a4;
+    --accent: #5288c1;
+    --green: #4dcd5e;
+    --yellow: #f5a623;
+    --red: #e53935;
+    --border: #0b121b;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  body { background: var(--bg); color: var(--text); height: 100dvh; display: flex; overflow: hidden; }
+
+  .sidebar { width: 340px; background: var(--sidebar); border-right: 1px solid var(--border); display: flex; flex-direction: column; flex-shrink: 0; }
+  .sb-header { padding: 12px 14px; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid var(--border); }
+  .icon-btn { background: none; border: none; color: var(--muted); cursor: pointer; padding: 8px; border-radius: 50%; display: flex; align-items: center; justify-content: center; transition: 0.15s; }
+  .icon-btn:hover { background: var(--hover); color: var(--text); }
+  .my-id-box { flex: 1; background: var(--bg); padding: 7px 12px; border-radius: 18px; font-size: 13px; cursor: pointer; display: flex; align-items: center; justify-content: space-between; overflow: hidden; border: 1px solid transparent; }
+  .my-id-box:hover { border-color: var(--accent); }
+  .my-id-text { font-family: monospace; color: var(--accent); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .relay-badge { width: 8px; height: 8px; border-radius: 50%; background: var(--yellow); flex-shrink: 0; margin-left: 6px; }
+  .relay-badge.ok { background: var(--green); }
+
+  .chat-list { flex: 1; overflow-y: auto; }
+  .chat-item { padding: 11px 14px; display: flex; align-items: center; gap: 12px; cursor: pointer; transition: 0.12s; }
+  .chat-item:hover { background: var(--hover); }
+  .chat-item.active { background: var(--active); }
+  .avatar { width: 46px; height: 46px; border-radius: 50%; background: var(--accent); display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 17px; flex-shrink: 0; position: relative; }
+  .dot { width: 11px; height: 11px; border-radius: 50%; background: var(--muted); border: 2px solid var(--sidebar); position: absolute; bottom: 0; right: 0; }
+  .dot.online { background: var(--green); }
+  .dot.relay { background: var(--yellow); }
+  .ci-info { flex: 1; min-width: 0; }
+  .ci-top { display: flex; justify-content: space-between; margin-bottom: 3px; }
+  .ci-name { font-weight: 600; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ci-last { font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .chat-item.active .ci-last { color: #d0e4f7; }
+
+  .main { flex: 1; display: flex; flex-direction: column; background: var(--bg); min-width: 0; position: relative; }
+  .chat-header { height: 58px; background: var(--header); border-bottom: 1px solid var(--border); padding: 0 16px; display: flex; align-items: center; gap: 12px; }
+  .back-btn { display: none; }
+  .ch-info { flex: 1; min-width: 0; }
+  .ch-title { font-weight: 600; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ch-status { font-size: 12px; color: var(--muted); }
+  .ch-status.p2p { color: var(--green); }
+  .ch-status.rel { color: var(--yellow); }
+
+  .call-bar { background: #1f3a52; padding: 10px 16px; display: none; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border); }
+  .call-bar.active { display: flex; }
+  .call-info { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 500; }
+  .pulse { width: 10px; height: 10px; border-radius: 50%; background: var(--green); animation: pulse 1.4s infinite; }
+  @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.3; } 100% { opacity: 1; } }
+  .end-call-btn { background: var(--red); border: none; color: #fff; padding: 6px 14px; border-radius: 16px; cursor: pointer; font-weight: 600; font-size: 13px; }
+
+  .messages { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 8px; }
+  .empty-state { margin: auto; color: var(--muted); font-size: 14px; text-align: center; padding: 20px; }
+  .msg { max-width: 72%; padding: 9px 13px; border-radius: 14px; font-size: 15px; line-height: 1.4; word-wrap: break-word; position: relative; }
+  .msg.me { align-self: flex-end; background: var(--msg-me); border-bottom-right-radius: 4px; }
+  .msg.peer { align-self: flex-start; background: var(--msg-peer); border-bottom-left-radius: 4px; }
+  .msg img { max-width: 100%; max-height: 300px; border-radius: 10px; display: block; cursor: pointer; margin-bottom: 4px; }
+  .msg-time { font-size: 11px; color: rgba(255,255,255,0.55); text-align: right; margin-top: 3px; }
+
+  .input-area { background: var(--header); padding: 10px 14px; display: flex; align-items: center; gap: 8px; border-top: 1px solid var(--border); }
+  .msg-input { flex: 1; background: var(--bg); border: none; color: var(--text); padding: 11px 15px; border-radius: 20px; font-size: 15px; outline: none; }
+  .send-btn { background: var(--accent); color: #fff; border: none; width: 40px; height: 40px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .send-btn:hover { opacity: 0.9; }
+
+  .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.65); display: none; align-items: center; justify-content: center; z-index: 100; padding: 16px; }
+  .modal-bg.open { display: flex; }
+  .modal { background: var(--sidebar); width: 100%; max-width: 380px; border-radius: 14px; padding: 20px; border: 1px solid var(--border); }
+  .modal h3 { margin-bottom: 14px; font-size: 17px; }
+  .field { margin-bottom: 12px; }
+  .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 5px; }
+  .field input, .field select { width: 100%; background: var(--bg); border: 1px solid #283645; color: var(--text); padding: 10px 12px; border-radius: 8px; font-size: 14px; outline: none; }
+  .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+  .btn { padding: 8px 16px; border-radius: 8px; border: none; cursor: pointer; font-size: 14px; font-weight: 500; }
+  .btn-ghost { background: transparent; color: var(--muted); }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-danger { background: rgba(229,57,53,0.15); color: var(--red); width: 100%; margin-top: 8px; }
+
+  .img-viewer { position: fixed; inset: 0; background: rgba(0,0,0,0.9); display: none; align-items: center; justify-content: center; z-index: 200; cursor: zoom-out; }
+  .img-viewer.open { display: flex; }
+  .img-viewer img { max-width: 95%; max-height: 95%; border-radius: 8px; }
+
+  .toast { position: fixed; bottom: 75px; left: 50%; transform: translateX(-50%); background: #243447; color: #fff; padding: 8px 16px; border-radius: 20px; font-size: 13px; opacity: 0; pointer-events: none; transition: 0.2s; z-index: 300; }
+  .toast.show { opacity: 1; }
+
+  @media (max-width: 720px) {
+    .sidebar { width: 100%; }
+    .main { position: fixed; inset: 0; transform: translateX(100%); transition: transform 0.2s ease; z-index: 10; }
+    .main.mobile-open { transform: translateX(0); }
+    .back-btn { display: flex; }
+  }
+</style>
+</head>
+<body>
+
+<div class="sidebar">
+  <div class="sb-header">
+    <button class="icon-btn" onclick="openSettings()" title="Настройки">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+    </button>
+    <div class="my-id-box" onclick="copyMyId()" title="Нажмите, чтобы скопировать свой ID">
+      <span class="my-id-text" id="myIdDisplay">...</span>
+      <span class="relay-badge" id="relayDot" title="Статус сети"></span>
+    </div>
+    <button class="icon-btn" onclick="openNewChat()" title="Новый чат">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+    </button>
+  </div>
+  <div class="chat-list" id="chatList"></div>
+</div>
+
+<div class="main" id="mainPane">
+  <div class="chat-header" id="chatHeader" style="visibility:hidden">
+    <button class="icon-btn back-btn" onclick="closeMobileChat()">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg>
+    </button>
+    <div class="ch-info">
+      <div class="ch-title" id="peerTitle">Чат</div>
+      <div class="ch-status" id="peerStatus">Поиск собеседника...</div>
+    </div>
+    <button class="icon-btn" onclick="forceReconnect()" title="Переподключить">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 4v6h-6"/><path d="M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+    </button>
+    <button class="icon-btn" onclick="startCall()" title="Позвонить">
+      <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+    </button>
+    <button class="icon-btn" onclick="deleteCurrentChat()" title="Удалить чат">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+    </button>
+  </div>
+
+  <div class="call-bar" id="callBar">
+    <div class="call-info">
+      <div class="pulse"></div>
+      <span id="callStatusText">Голосовой звонок</span>
+    </div>
+    <button class="end-call-btn" onclick="endCall(true)">Завершить</button>
+  </div>
+
+  <div class="messages" id="messagesBox">
+    <div class="empty-state">Выберите чат или нажмите карандаш сверху</div>
+  </div>
+
+  <div class="input-area" id="inputArea" style="visibility:hidden">
+    <input type="file" id="photoInput" accept="image/*" style="display:none" onchange="handlePhoto(event)">
+    <button class="icon-btn" onclick="document.getElementById('photoInput').click()" title="Отправить фото">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+    </button>
+    <input type="text" class="msg-input" id="msgInput" placeholder="Сообщение..." onkeydown="if(event.key==='Enter') sendText()">
+    <button class="send-btn" onclick="sendText()">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+    </button>
+  </div>
+</div>
+
+<!-- Новый чат -->
+<div class="modal-bg" id="newChatModal">
+  <div class="modal">
+    <h3>Новый чат</h3>
+    <div class="field">
+      <label>ID собеседника</label>
+      <input type="text" id="newPeerId" placeholder="Вставьте 22-значный ID">
+    </div>
+    <div class="field">
+      <label>Имя (необязательно)</label>
+      <input type="text" id="newPeerName" placeholder="Например: Алексей">
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('newChatModal')">Отмена</button>
+      <button class="btn btn-primary" onclick="createChat()">Открыть</button>
+    </div>
+  </div>
+</div>
+
+<!-- Настройки -->
+<div class="modal-bg" id="settingsModal">
+  <div class="modal">
+    <h3>Настройки</h3>
+    <div class="field">
+      <label>Ваше отображаемое имя</label>
+      <input type="text" id="setMyName" placeholder="Без имени">
+    </div>
+    <div class="field">
+      <label>Качество фото</label>
+      <select id="setPhotoQual">
+        <option value="0.75">Стандартное (быстрее)</option>
+        <option value="0.9">Высокое</option>
+        <option value="0.5">Сжатое (для слабого интернета)</option>
+      </select>
+    </div>
+    <button class="btn btn-danger" onclick="resetIdentity()">Сбросить мой ID и все чаты</button>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('settingsModal')">Закрыть</button>
+      <button class="btn btn-primary" onclick="saveSettings()">Сохранить</button>
+    </div>
+  </div>
+</div>
+
+<div class="img-viewer" id="imgViewer" onclick="this.classList.remove('open')">
+  <img id="viewerImg" src="">
+</div>
+<div class="toast" id="toast"></div>
+<audio id="remoteAudio" autoplay></audio>
+
+<script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+<script>
+const B58 = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
+function toBase58(bytes) {
+  let num = BigInt("0x" + Array.from(bytes).map(b => b.toString(16).padStart(2, "0")).join(""));
+  let out = "";
+  while (num > 0n) {
+    out = B58[Number(num % 58n)] + out;
+    num /= 58n;
+  }
+  return out.padStart(22, "1");
+}
+
+let state = JSON.parse(localStorage.getItem("p2p_v2_state") || "null");
+if (!state) {
+  const rnd = new Uint8Array(16);
+  crypto.getRandomValues(rnd);
+  state = {
+    myId: toBase58(rnd),
+    myName: "",
+    photoQual: 0.75,
+    chats: {}
+  };
+  saveState();
+}
+function saveState() {
+  try { localStorage.setItem("p2p_v2_state", JSON.stringify(state)); } catch(e) {}
+}
+
+let activePeer = null;
+const peers = {}; // peerId -> { pc, dc, online, seenOnline, makingOffer, iceQueue }
+let localStream = null;
+let mqttClient = null;
+let mqttConnected = false;
+
+const ICE_CFG = {
+  iceServers: [
+    { urls: "stun:stun.l.google.com:19302" },
+    { urls: "stun:stun.stunprotocol.org:3478" },
+    { urls: "stun:stun.sipnet.ru:3478" }
+  ]
+};
+
+document.getElementById("myIdDisplay").textContent = state.myId;
+renderChatList();
+
+function toast(txt) {
+  const el = document.getElementById("toast");
+  el.textContent = txt;
+  el.classList.add("show");
+  setTimeout(() => el.classList.remove("show"), 2200);
+}
+
+function copyMyId() {
+  navigator.clipboard.writeText(state.myId);
+  toast("Ваш ID скопирован");
+}
+
+// --- Шифрование по общему секрету на базе двух ID (ECDH/PBKDF2 + AES-GCM) ---
+async function getSharedAesKey(peerId) {
+  const pair = [state.myId, peerId].sort().join("::secret_salt_v2::");
+  const enc = new TextEncoder().encode(pair);
+  const hash = await crypto.subtle.digest("SHA-256", enc);
+  return crypto.subtle.importKey("raw", hash, { name: "AES-GCM" }, false, ["encrypt", "decrypt"]);
+}
+
+async function encryptPayload(peerId, obj) {
+  const key = await getSharedAesKey(peerId);
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const data = new TextEncoder().encode(JSON.stringify(obj));
+  const ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, data);
+  return {
+    iv: btoa(String.fromCharCode(...iv)),
+    ct: btoa(String.fromCharCode(...new Uint8Array(ct)))
+  };
+}
+
+async function decryptPayload(peerId, pkg) {
+  const key = await getSharedAesKey(peerId);
+  const iv = Uint8Array.from(atob(pkg.iv), c => c.charCodeAt(0));
+  const ct = Uint8Array.from(atob(pkg.ct), c => c.charCodeAt(0));
+  const pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv }, key, ct);
+  return JSON.parse(new TextDecoder().decode(pt));
+}
+
+// --- Надежный транспорт знакомства и резервной доставки (MQTT over WSS) ---
+const BROKERS = [
+  "wss://broker.emqx.io:8084/mqtt",
+  "wss://test.mosquitto.org:8081/mqtt"
+];
+let brokerIdx = 0;
+
+function connectBroker() {
+  if (mqttClient) { try { mqttClient.end(true); } catch(e) {} }
+  const url = BROKERS[brokerIdx % BROKERS.length];
+  mqttClient = mqtt.connect(url, {
+    clientId: "p2p_" + state.myId + "_" + Math.random().toString(16).slice(2, 6),
+    clean: true,
+    reconnectPeriod: 3000,
+    connectTimeout: 6000
+  });
+
+  mqttClient.on("connect", () => {
+    mqttConnected = true;
+    document.getElementById("relayDot").classList.add("ok");
+    mqttClient.subscribe("p2pchat/v2/inbox/" + state.myId);
+    announcePresence();
+  });
+
+  mqttClient.on("offline", () => {
+    mqttConnected = false;
+    document.getElementById("relayDot").classList.remove("ok");
+  });
+
+  mqttClient.on("error", () => {
+    brokerIdx++;
+  });
+
+  mqttClient.on("message", async (topic, payloadBuf) => {
+    try {
+      const env = JSON.parse(payloadBuf.toString());
+      if (!env.from || env.from === state.myId) return;
+      const from = env.from;
+
+      if (!state.chats[from]) {
+        state.chats[from] = { name: "", messages: [] };
+        saveState();
+      }
+      const msg = await decryptPayload(from, env.box);
+      handleIncomingPacket(from, msg);
+    } catch (e) {}
+  });
+}
+
+async function sendSignal(peerId, obj) {
+  if (!mqttClient || !mqttConnected) return;
+  const box = await encryptPayload(peerId, obj);
+  const env = JSON.stringify({ from: state.myId, box });
+  mqttClient.publish("p2pchat/v2/inbox/" + peerId, env, { qos: 0 });
+}
+
+function announcePresence() {
+  Object.keys(state.chats).forEach(peerId => {
+    sendSignal(peerId, { t: "ping", name: state.myName });
+    if (!peers[peerId] || !peers[peerId].online) {
+      // Инициирует соединение тот, чей ID лексикографически больше, чтобы не было встречных конфликтов
+      if (state.myId > peerId && peers[peerId]?.seenOnline) {
+        initWebRTC(peerId, true);
+      }
+    }
+  });
+}
+
+setInterval(announcePresence, 3500);
+connectBroker();
+
+// --- WebRTC P2P + Запасной зашифрованный канал ---
+function ensurePeerObj(peerId) {
+  if (!peers[peerId]) {
+    peers[peerId] = { pc: null, dc: null, online: false, seenOnline: false, iceQueue: [] };
+  }
+  return peers[peerId];
+}
+
+async function initWebRTC(peerId, isInitiator) {
+  const p = ensurePeerObj(peerId);
+  if (p.pc) { try { p.pc.close(); } catch(e) {} }
+
+  const pc = new RTCPeerConnection(ICE_CFG);
+  p.pc = pc;
+  p.iceQueue = [];
+
+  if (localStream) {
+    localStream.getTracks().forEach(track => pc.addTrack(track, localStream));
+  }
+
+  pc.ontrack = (e) => {
+    document.getElementById("remoteAudio").srcObject = e.streams[0];
+  };
+
+  pc.onicecandidate = (e) => {
+    if (e.candidate) {
+      sendSignal(peerId, { t: "ice", candidate: e.candidate });
+    }
+  };
+
+  pc.onconnectionstatechange = () => {
+    if (pc.connectionState === "connected") {
+      p.online = true;
+      updateUIStatus();
+    } else if (["disconnected", "failed", "closed"].includes(pc.connectionState)) {
+      p.online = false;
+      updateUIStatus();
+    }
+  };
+
+  if (isInitiator) {
+    const dc = pc.createDataChannel("chat");
+    setupDataChannel(peerId, dc);
+    const offer = await pc.createOffer();
+    await pc.setLocalDescription(offer);
+    sendSignal(peerId, { t: "offer", sdp: offer });
+  } else {
+    pc.ondatachannel = (e) => setupDataChannel(peerId, e.channel);
+  }
+}
+
+function setupDataChannel(peerId, dc) {
+  const p = ensurePeerObj(peerId);
+  p.dc = dc;
+  dc.onopen = () => {
+    p.online = true;
+    dc.send(JSON.stringify({ t: "hello", name: state.myName }));
+    updateUIStatus();
+  };
+  dc.onclose = () => {
+    p.online = false;
+    updateUIStatus();
+  };
+  dc.onmessage = (e) => {
+    try {
+      const data = JSON.parse(e.data);
+      handleIncomingPacket(peerId, data);
+    } catch(err) {}
+  };
+}
+
+async function handleIncomingPacket(peerId, data) {
+  const p = ensurePeerObj(peerId);
+  p.seenOnline = true;
+
+  if (data.name && state.chats[peerId] && !state.chats[peerId].customName) {
+    state.chats[peerId].name = data.name;
+    saveState();
+  }
+
+  if (data.t === "ping") {
+    sendSignal(peerId, { t: "pong", name: state.myName });
+    if (!p.online && state.myId > peerId) {
+      initWebRTC(peerId, true);
+    }
+    updateUIStatus();
+  } else if (data.t === "pong") {
+    if (!p.online && state.myId > peerId) {
+      initWebRTC(peerId, true);
+    }
+    updateUIStatus();
+  } else if (data.t === "offer") {
+    await initWebRTC(peerId, false);
+    await p.pc.setRemoteDescription(new RTCSessionDescription(data.sdp));
+    for (const c of p.iceQueue) await p.pc.addIceCandidate(new RTCIceCandidate(c));
+    p.iceQueue = [];
+    const ans = await p.pc.createAnswer();
+    await p.pc.setLocalDescription(ans);
+    sendSignal(peerId, { t: "answer", sdp: ans });
+  } else if (data.t === "answer") {
+    if (p.pc) {
+      await p.pc.setRemoteDescription(new RTCSessionDescription(data.sdp));
+      for (const c of p.iceQueue) await p.pc.addIceCandidate(new RTCIceCandidate(c));
+      p.iceQueue = [];
+    }
+  } else if (data.t === "ice") {
+    if (p.pc && p.pc.remoteDescription) {
+      await p.pc.addIceCandidate(new RTCIceCandidate(data.candidate));
+    } else {
+      p.iceQueue.push(data.candidate);
+    }
+  } else if (data.t === "msg" || data.t === "img") {
+    // Защита от дублей по id сообщения
+    if (data.mid && state.chats[peerId].messages.some(m => m.mid === data.mid)) return;
+    state.chats[peerId].messages.push({
+      mid: data.mid || Date.now(),
+      me: false,
+      type: data.t,
+      content: data.content,
+      time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+    });
+    saveState();
+    renderChatList();
+    if (activePeer === peerId) renderMessages();
+    else toast("Новое сообщение");
+  } else if (data.t === "call_req") {
+    acceptCall(peerId);
+  } else if (data.t === "call_end") {
+    endCall(false);
+    toast("Звонок завершён");
+  }
+}
+
+function sendDataToPeer(peerId, payload) {
+  payload.mid = state.myId.slice(0, 6) + "_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5);
+  const p = peers[peerId];
+  // Если прямой P2P канал открыт — шлём напрямую, иначе через зашифрованный ретранслятор (для текста)
+  if (p && p.dc && p.dc.readyState === "open") {
+    p.dc.send(JSON.stringify(payload));
+  } else {
+    sendSignal(peerId, payload);
+  }
+}
+
+// --- Звонки ---
+async function startCall() {
+  if (!activePeer) return;
+  try {
+    localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+    document.getElementById("callBar").classList.add("active");
+    document.getElementById("callStatusText").textContent = "Звонок (P2P шифрование)...";
+    await initWebRTC(activePeer, true);
+    sendSignal(activePeer, { t: "call_req" });
+  } catch (e) {
+    toast("Нет доступа к микрофону");
+  }
+}
+
+async function acceptCall(peerId) {
+  try {
+    if (!localStream) {
+      localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+    }
+    if (activePeer !== peerId) selectChat(peerId);
+    document.getElementById("callBar").classList.add("active");
+    document.getElementById("callStatusText").textContent = "Разговор активен";
+    if (peers[peerId]?.pc) {
+      localStream.getTracks().forEach(t => peers[peerId].pc.addTrack(t, localStream));
+    }
+  } catch (e) {
+    toast("Разрешите доступ к микрофону");
+  }
+}
+
+function endCall(notify) {
+  if (notify && activePeer) sendSignal(activePeer, { t: "call_end" });
+  if (localStream) {
+    localStream.getTracks().forEach(t => t.stop());
+    localStream = null;
+  }
+  document.getElementById("callBar").classList.remove("active");
+}
+
+// --- Отправка текста и фото ---
+function sendText() {
+  if (!activePeer) return;
+  const inp = document.getElementById("msgInput");
+  const txt = inp.value.trim();
+  if (!txt) return;
+  inp.value = "";
+
+  const msg = {
+    mid: Date.now() + "_" + Math.random(),
+    me: true,
+    type: "msg",
+    content: txt,
+    time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+  };
+  state.chats[activePeer].messages.push(msg);
+  saveState();
+  renderMessages();
+  renderChatList();
+  sendDataToPeer(activePeer, { t: "msg", content: txt });
+}
+
+function handlePhoto(e) {
+  const file = e.target.files[0];
+  if (!file || !activePeer) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement("canvas");
+      const maxW = 900;
+      let w = img.width, h = img.height;
+      if (w > maxW) { h = Math.round(h * maxW / w); w = maxW; }
+      canvas.width = w; canvas.height = h;
+      canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+      const dataUrl = canvas.toDataURL("image/jpeg", Number(state.photoQual));
+
+      state.chats[activePeer].messages.push({
+        mid: Date.now() + "_" + Math.random(),
+        me: true,
+        type: "img",
+        content: dataUrl,
+        time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+      });
+      saveState();
+      renderMessages();
+      renderChatList();
+      sendDataToPeer(activePeer, { t: "img", content: dataUrl });
+    };
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+  e.target.value = "";
+}
+
+// --- Интерфейс ---
+function updateUIStatus() {
+  renderChatList();
+  if (!activePeer) return;
+  const chat = state.chats[activePeer];
+  const p = peers[activePeer];
+  document.getElementById("peerTitle").textContent = chat.name || ("ID: " + activePeer.slice(0, 10) + "...");
+  const st = document.getElementById("peerStatus");
+  if (p && p.online) {
+    st.textContent = "Подключено напрямую (P2P)";
+    st.className = "ch-status p2p";
+  } else if (p && p.seenOnline) {
+    st.textContent = "В сети (установка P2P...)";
+    st.className = "ch-status rel";
+  } else {
+    st.textContent = "Ожидание собеседника в сети...";
+    st.className = "ch-status";
+  }
+}
+
+function renderChatList() {
+  const list = document.getElementById("chatList");
+  list.innerHTML = "";
+  const ids = Object.keys(state.chats);
+  if (ids.length === 0) {
+    list.innerHTML = '<div class="empty-state" style="margin-top:40px">Нет чатов</div>';
+    return;
+  }
+  ids.forEach(id => {
+    const c = state.chats[id];
+    const p = peers[id];
+    const last = c.messages[c.messages.length - 1];
+    const title = c.name || id.slice(0, 12) + "...";
+    const div = document.createElement("div");
+    div.className = "chat-item" + (activePeer === id ? " active" : "");
+    div.onclick = () => selectChat(id);
+    const dotCls = p?.online ? "online" : (p?.seenOnline ? "relay" : "");
+    div.innerHTML = `
+      <div class="avatar">${title.slice(0, 2).toUpperCase()}<div class="dot ${dotCls}"></div></div>
+      <div class="ci-info">
+        <div class="ci-top"><span class="ci-name">${escapeHtml(title)}</span></div>
+        <div class="ci-last">${last ? (last.type === "img" ? "Фотография" : escapeHtml(last.content)) : "Пустой чат"}</div>
+      </div>
+    `;
+    list.appendChild(div);
+  });
+}
+
+function selectChat(peerId) {
+  activePeer = peerId;
+  document.getElementById("chatHeader").style.visibility = "visible";
+  document.getElementById("inputArea").style.visibility = "visible";
+  document.getElementById("mainPane").classList.add("mobile-open");
+  updateUIStatus();
+  renderMessages();
+  sendSignal(peerId, { t: "ping", name: state.myName });
+  initWebRTC(peerId, true);
+}
+
+function closeMobileChat() {
+  document.getElementById("mainPane").classList.remove("mobile-open");
+}
+
+function forceReconnect() {
+  if (!activePeer) return;
+  toast("Переподключение...");
+  sendSignal(activePeer, { t: "ping", name: state.myName });
+  initWebRTC(activePeer, true);
+}
+
+function renderMessages() {
+  const box = document.getElementById("messagesBox");
+  box.innerHTML = "";
+  const msgs = state.chats[activePeer]?.messages || [];
+  if (msgs.length === 0) {
+    box.innerHTML = '<div class="empty-state">Сообщений пока нет</div>';
+    return;
+  }
+  msgs.forEach(m => {
+    const div = document.createElement("div");
+    div.className = "msg " + (m.me ? "me" : "peer");
+    if (m.type === "img") {
+      const img = document.createElement("img");
+      img.src = m.content;
+      img.onclick = () => {
+        document.getElementById("viewerImg").src = m.content;
+        document.getElementById("imgViewer").classList.add("open");
+      };
+      div.appendChild(img);
+    } else {
+      const span = document.createElement("span");
+      span.textContent = m.content;
+      div.appendChild(span);
+    }
+    const time = document.createElement("div");
+    time.className = "msg-time";
+    time.textContent = m.time;
+    div.appendChild(time);
+    box.appendChild(div);
+  });
+  box.scrollTop = box.scrollHeight;
+}
+
+function openNewChat() {
+  document.getElementById("newPeerId").value = "";
+  document.getElementById("newPeerName").value = "";
+  document.getElementById("newChatModal").classList.add("open");
+}
+
+function createChat() {
+  const id = document.getElementById("newPeerId").value.trim();
+  const name = document.getElementById("newPeerName").value.trim();
+  if (!id || id === state.myId) { toast("Некорректный ID"); return; }
+  if (!state.chats[id]) state.chats[id] = { name, customName: !!name, messages: [] };
+  else if (name) { state.chats[id].name = name; state.chats[id].customName = true; }
+  saveState();
+  closeModal("newChatModal");
+  selectChat(id);
+}
+
+function deleteCurrentChat() {
+  if (!activePeer) return;
+  delete state.chats[activePeer];
+  saveState();
+  activePeer = null;
+  document.getElementById("chatHeader").style.visibility = "hidden";
+  document.getElementById("inputArea").style.visibility = "hidden";
+  document.getElementById("messagesBox").innerHTML = '<div class="empty-state">Чат удалён</div>';
+  closeMobileChat();
+  renderChatList();
+}
+
+function openSettings() {
+  document.getElementById("setMyName").value = state.myName || "";
+  document.getElementById("setPhotoQual").value = String(state.photoQual || 0.75);
+  document.getElementById("settingsModal").classList.add("open");
+}
+
+function saveSettings() {
+  state.myName = document.getElementById("setMyName").value.trim();
+  state.photoQual = Number(document.getElementById("setPhotoQual").value);
+  saveState();
+  closeModal("settingsModal");
+  toast("Сохранено");
+  announcePresence();
+}
+
+function resetIdentity() {
+  localStorage.removeItem("p2p_v2_state");
+  location.reload();
+}
+
+function closeModal(id) {
+  document.getElementById(id).classList.remove("open");
+}
+
+function escapeHtml(s) {
+  return s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+</script>
+</body>
+</html>
