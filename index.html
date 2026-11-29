@@ -523,7 +523,6 @@
     </button>
   </div>
 
-  <!-- Компактная плашка, если экран звонка свёрнут -->
   <div class="call-bar" id="callBar" onclick="expandCallScreen()">
     <div class="call-info">
       <div class="pulse"></div>
@@ -554,7 +553,7 @@
     <div class="incoming-sub" style="color:var(--accent)">Запрос привязки устройства</div>
     <div class="incoming-avatar-box" id="linkReqAvatar">УС</div>
     <div class="incoming-caller" id="linkReqName">Новое устройство</div>
-    <div class="incoming-type" id="linkReqSub">Хочет объединиться с вашим аккаунтом и синхронизировать чаты. Разрешить?</div>
+    <div class="incoming-type" id="linkReqSub">Предлагает объединить устройства. Ваш ID сменится на ID предложившего устройства. Разрешить?</div>
     <div class="incoming-actions">
       <div class="tg-ctrl-group">
         <button class="tg-ctrl-btn end-btn" onclick="respondLinkRequest(false)" title="Отклонить">
@@ -572,7 +571,7 @@
   </div>
 </div>
 
-<!-- Окно входящего звонка: Принять или Отклонить -->
+<!-- Окно входящего звонка -->
 <div class="modal-bg" id="incomingCallModal">
   <div class="incoming-modal-card">
     <div class="incoming-sub">Входящий звонок</div>
@@ -702,7 +701,7 @@
         <span style="font-family:monospace;font-size:11px;color:var(--muted)" id="accountIdBadge"></span>
       </div>
       <div class="devices-sub">
-        Объедините телефон и ПК в один аккаунт: на добавляемом устройстве появится запрос подтверждения.
+        Объедините устройства: после подтверждения на втором устройстве его ID станет вашим текущим ID.
       </div>
       <div class="link-row">
         <input type="text" id="linkDeviceIdInput" placeholder="ID добавляемого устройства">
@@ -821,7 +820,7 @@ function renderAvatarContent(containerEl, avatarDataUrl, fallbackLabel) {
   }
 }
 
-// --- Умный запрос камеры и микрофона (исправление для ПК и мобильных) ---
+// --- Умный запрос камеры и микрофона ---
 async function acquireMediaStream(wantVideo) {
   if (!window.isSecureContext && location.hostname !== "localhost" && location.hostname !== "127.0.0.1") {
     throw new Error("INSECURE_CONTEXT");
@@ -834,17 +833,14 @@ async function acquireMediaStream(wantVideo) {
 
   if (wantVideo) {
     try {
-      // На ПК не задаём жёсткий facingMode: "user", чтобы не ломать USB-камеры
       const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
       const videoConstraints = isMobile ? { facingMode: currentFacingMode } : true;
       const stream = await navigator.mediaDevices.getUserMedia({ audio: audioConstraints, video: videoConstraints });
       return { stream, hasVideo: stream.getVideoTracks().length > 0, fallbackAudioOnly: false };
     } catch (err) {
-      // Если пользователь явно запретил доступ — пробрасываем ошибку
       if (err && (err.name === "NotAllowedError" || err.name === "PermissionDeniedError")) {
         throw err;
       }
-      // Если на ПК нет веб-камеры или она занята — автоматически пробуем только микрофон
       try {
         const audioOnlyStream = await navigator.mediaDevices.getUserMedia({ audio: audioConstraints, video: false });
         return { stream: audioOnlyStream, hasVideo: false, fallbackAudioOnly: true };
@@ -978,7 +974,6 @@ function connectBroker() {
         return;
       }
 
-      // Игнорируем случайные ping/pong от собственных связанных устройств
       if (state.linkedDevices[from]) return;
 
       if (!state.chats[from]) {
@@ -997,7 +992,7 @@ async function sendSignal(peerId, obj) {
   mqttClient.publish("p2pchat/v2/inbox/" + peerId, env, { qos: 0 });
 }
 
-// --- Объединение устройств в 1 аккаунт и мгновенная синхронизация ---
+// --- Объединение устройств: ID становится тем, кто первый предложил ---
 function getDeviceName() {
   const ua = navigator.userAgent;
   if (/Android/i.test(ua)) return "Android устройство";
@@ -1006,6 +1001,54 @@ function getDeviceName() {
   if (/Mac/i.test(ua)) return "Mac";
   if (/Linux/i.test(ua)) return "ПК (Linux)";
   return "Браузер";
+}
+
+function resetPeerConnections() {
+  Object.keys(peers).forEach(pid => {
+    const p = peers[pid];
+    if (p?.pc) { try { p.pc.close(); } catch(e) {} }
+    if (p?.p2pTimer) clearTimeout(p.p2pTimer);
+    delete peers[pid];
+  });
+}
+
+function applyAdoptedIdentity(adoptedId, extraDevices = {}, incomingChats = null, incomingProfile = {}) {
+  const oldId = state.myId;
+  state.myId = adoptedId;
+  state.accountId = adoptedId;
+
+  const mergedDevices = { ...(state.linkedDevices || {}), ...(extraDevices || {}) };
+  if (oldId && oldId !== adoptedId) {
+    mergedDevices[oldId] = mergedDevices[oldId] || { label: getDeviceName() };
+  }
+  delete mergedDevices[state.myId];
+  state.linkedDevices = mergedDevices;
+
+  if (!state.myName && incomingProfile.name) state.myName = incomingProfile.name;
+  if (!state.myAvatar && incomingProfile.avatar) state.myAvatar = incomingProfile.avatar;
+
+  delete state.chats[state.myId];
+  if (oldId && oldId !== state.myId) {
+    delete state.chats[oldId];
+  }
+
+  if (incomingChats) {
+    mergeAccountChats(incomingChats);
+  }
+
+  if (activePeer === state.myId || activePeer === oldId) {
+    activePeer = null;
+    document.getElementById("chatHeader").style.visibility = "hidden";
+    document.getElementById("inputArea").style.visibility = "hidden";
+    document.getElementById("messagesBox").innerHTML = '<div class="empty-state">Выберите чат или нажмите карандаш сверху</div>';
+  }
+
+  saveState();
+  resetPeerConnections();
+  document.getElementById("myIdDisplay").textContent = state.myId;
+  renderChatList();
+  renderLinkedDevicesList();
+  connectBroker();
 }
 
 function requestDeviceLink() {
@@ -1018,13 +1061,15 @@ function requestDeviceLink() {
     toast("Это устройство уже в вашем аккаунте");
     return;
   }
+  // Инициатор предлагает свой текущий ID как главный ID аккаунта
   sendSignal(targetId, {
     t: "dev_link_req",
-    accountId: state.accountId,
+    proposerId: state.myId,
+    accountId: state.myId,
     name: state.myName || getDeviceName(),
     deviceLabel: getDeviceName(),
     avatar: state.myAvatar || "",
-    devices: { ...state.linkedDevices, [state.myId]: { label: getDeviceName() } }
+    devices: { ...state.linkedDevices }
   });
   document.getElementById("linkDeviceIdInput").value = "";
   toast("Запрос отправлен. Подтвердите на втором устройстве");
@@ -1042,33 +1087,30 @@ function respondLinkRequest(allowed) {
     return;
   }
 
-  state.accountId = req.accountId;
-  const mergedDevices = { ...(req.devices || {}), ...(state.linkedDevices || {}) };
-  mergedDevices[req.fromDeviceId] = { label: req.deviceLabel || "Устройство" };
-  delete mergedDevices[state.myId];
-  state.linkedDevices = mergedDevices;
+  const proposerId = req.proposerId || req.fromDeviceId;
+  const myChatsSnapshot = { ...state.chats };
 
-  if (!state.myName && req.name) state.myName = req.name;
-  if (!state.myAvatar && req.avatar) state.myAvatar = req.avatar;
+  // Принимаем ID того, кто первый предложил объединение
+  applyAdoptedIdentity(
+    proposerId,
+    { ...(req.devices || {}), [req.fromDeviceId]: { label: req.deviceLabel || "Устройство" } },
+    null,
+    { name: req.name, avatar: req.avatar }
+  );
 
-  delete state.chats[req.fromDeviceId];
-
-  saveState();
-  renderChatList();
-  renderLinkedDevicesList();
-
-  sendSignal(req.fromDeviceId, {
+  // Передаём инициатору свои чаты и сообщаем о принятии с нового ID
+  sendSignal(proposerId, {
     t: "dev_link_accept",
-    accountId: state.accountId,
+    accountId: proposerId,
     deviceLabel: getDeviceName(),
     name: state.myName,
     avatar: state.myAvatar || "",
     devices: { ...state.linkedDevices, [state.myId]: { label: getDeviceName() } },
-    chats: state.chats
+    chats: myChatsSnapshot
   });
 
   syncWithLinkedDevices();
-  toast("Устройства объединены в 1 аккаунт");
+  toast("ID изменён на ID предложившего устройства");
 }
 
 function removeLinkedDevice(devId) {
@@ -1079,7 +1121,6 @@ function removeLinkedDevice(devId) {
   toast("Устройство отвязано");
 }
 
-// Мгновенная пересылка одного нового сообщения на остальные устройства аккаунта
 function broadcastMessageToLinkedDevices(peerId, peerChatMeta, msgObj) {
   const devIds = Object.keys(state.linkedDevices || {});
   if (devIds.length === 0) return;
@@ -1170,7 +1211,8 @@ function handleDevicePacket(from, msg) {
   if (msg.t === "dev_link_req") {
     pendingLinkRequest = {
       fromDeviceId: from,
-      accountId: msg.accountId,
+      proposerId: msg.proposerId || from,
+      accountId: msg.accountId || msg.proposerId || from,
       name: msg.name,
       deviceLabel: msg.deviceLabel || "Устройство",
       avatar: msg.avatar || "",
@@ -1183,7 +1225,6 @@ function handleDevicePacket(from, msg) {
   } else if (msg.t === "dev_link_reject") {
     toast("Второе устройство отклонило запрос");
   } else if (msg.t === "dev_link_accept") {
-    state.accountId = msg.accountId || state.accountId;
     const mergedDevices = { ...(msg.devices || {}), ...(state.linkedDevices || {}) };
     mergedDevices[from] = { label: msg.deviceLabel || "Устройство" };
     delete mergedDevices[state.myId];
@@ -1196,9 +1237,8 @@ function handleDevicePacket(from, msg) {
     renderLinkedDevicesList();
     if (activePeer) renderMessages();
     syncWithLinkedDevices();
-    toast("Устройство успешно добавлено в аккаунт");
+    toast("Устройство объединено с вашим ID");
   } else if (msg.t === "dev_msg") {
-    // Мгновенное получение сообщения с другого устройства того же аккаунта
     if (!state.linkedDevices[from] && msg.accountId !== state.accountId) return;
     if (!state.linkedDevices[from]) {
       state.linkedDevices[from] = { label: "Устройство аккаунта" };
@@ -1261,7 +1301,7 @@ function renderLinkedDevicesList() {
   const container = document.getElementById("linkedDevicesList");
   const badge = document.getElementById("accountIdBadge");
   if (!container) return;
-  if (badge) badge.textContent = "Аккаунт: " + (state.accountId || state.myId).slice(0, 8) + "...";
+  if (badge) badge.textContent = "ID: " + state.myId.slice(0, 8) + "...";
 
   container.innerHTML = "";
   const entries = Object.entries(state.linkedDevices || {});
@@ -1270,7 +1310,7 @@ function renderLinkedDevicesList() {
   selfDiv.className = "device-chip";
   selfDiv.innerHTML = `
     <div class="device-chip-info">
-      <span class="device-chip-id">${state.myId.slice(0, 14)}... (Это устройство)</span>
+      <span class="device-chip-id">${state.myId.slice(0, 14)}... (Текущий ID)</span>
       <span class="device-chip-meta">${escapeHtml(getDeviceName())}</span>
     </div>
   `;
@@ -1626,7 +1666,7 @@ function sendDataToPeer(peerId, payload) {
   }
 }
 
-// --- Входящий звонок: Принять / Отклонить ---
+// --- Входящий звонок ---
 function showIncomingCallPrompt(peerId, withVideo, callerName) {
   if (callPeerId || pendingIncomingCall) {
     sendSignal(peerId, { t: "call_reject" });
