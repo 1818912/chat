@@ -106,7 +106,7 @@
   @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.3; } 100% { opacity: 1; } }
   .end-call-btn { background: var(--red); border: none; color: #fff; padding: 6px 14px; border-radius: 16px; cursor: pointer; font-weight: 600; font-size: 13px; }
 
-  /* Полноэкранное меню звонка в стиле Telegram */
+  /* Полноэкранное меню звонка */
   .tg-call-overlay {
     position: fixed;
     inset: 0;
@@ -134,7 +134,7 @@
 
   .tg-local-video {
     position: absolute;
-    top: 84px;
+    top: 76px;
     right: 16px;
     width: 112px;
     height: 158px;
@@ -183,20 +183,15 @@
   }
   .tg-minimize-btn:hover { background: rgba(255,255,255,0.24); }
 
-  .tg-emoji-box {
-    display: flex;
-    align-items: center;
-    gap: 6px;
+  .tg-call-badge {
+    font-size: 12px;
+    color: rgba(255,255,255,0.75);
     background: rgba(0,0,0,0.28);
-    backdrop-filter: blur(12px);
-    padding: 7px 14px;
-    border-radius: 20px;
-    border: 1px solid rgba(255,255,255,0.12);
-    cursor: pointer;
-    transition: 0.15s;
+    backdrop-filter: blur(10px);
+    padding: 6px 14px;
+    border-radius: 16px;
+    border: 1px solid rgba(255,255,255,0.1);
   }
-  .tg-emoji-box:hover { background: rgba(255,255,255,0.16); }
-  .tg-emoji-item { font-size: 20px; line-height: 1; }
 
   .tg-call-center {
     position: relative;
@@ -366,7 +361,7 @@
 
   .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.65); display: none; align-items: center; justify-content: center; z-index: 200; padding: 16px; }
   .modal-bg.open { display: flex; }
-  .modal { background: var(--sidebar); width: 100%; max-width: 380px; border-radius: 14px; padding: 20px; border: 1px solid var(--border); }
+  .modal { background: var(--sidebar); width: 100%; max-width: 410px; max-height: 90dvh; overflow-y: auto; border-radius: 14px; padding: 20px; border: 1px solid var(--border); }
   .modal h3 { margin-bottom: 14px; font-size: 17px; }
   .field { margin-bottom: 12px; }
   .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 5px; }
@@ -395,11 +390,86 @@
   }
   .avatar-preview-lg img { width: 100%; height: 100%; object-fit: cover; }
 
+  /* Секция устройств аккаунта */
+  .devices-section {
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px solid #243240;
+  }
+  .devices-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .devices-sub {
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 10px;
+    line-height: 1.35;
+  }
+  .link-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .link-row input {
+    flex: 1;
+    background: var(--bg);
+    border: 1px solid #283645;
+    color: var(--text);
+    padding: 9px 11px;
+    border-radius: 8px;
+    font-size: 13px;
+    outline: none;
+  }
+  .device-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 6px;
+  }
+  .device-chip {
+    background: var(--bg);
+    border: 1px solid #243240;
+    border-radius: 8px;
+    padding: 8px 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+  }
+  .device-chip-info {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .device-chip-id {
+    font-family: monospace;
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .device-chip-meta {
+    color: var(--muted);
+    font-size: 11px;
+  }
+  .device-remove-btn {
+    background: none;
+    border: none;
+    color: var(--red);
+    cursor: pointer;
+    font-size: 12px;
+    padding: 4px 6px;
+  }
+
   .img-viewer { position: fixed; inset: 0; background: rgba(0,0,0,0.9); display: none; align-items: center; justify-content: center; z-index: 250; cursor: zoom-out; }
   .img-viewer.open { display: flex; }
   .img-viewer img { max-width: 95%; max-height: 95%; border-radius: 8px; }
 
-  .toast { position: fixed; bottom: 75px; left: 50%; transform: translateX(-50%); background: #243447; color: #fff; padding: 8px 16px; border-radius: 20px; font-size: 13px; opacity: 0; pointer-events: none; transition: 0.2s; z-index: 300; }
+  .toast { position: fixed; bottom: 75px; left: 50%; transform: translateX(-50%); background: #243447; color: #fff; padding: 8px 16px; border-radius: 20px; font-size: 13px; opacity: 0; pointer-events: none; transition: 0.2s; z-index: 300; text-align: center; max-width: 90%; }
   .toast.show { opacity: 1; }
 
   @media (max-width: 720px) {
@@ -416,10 +486,10 @@
 
 <div class="sidebar">
   <div class="sb-header">
-    <button class="icon-btn" onclick="openSettings()" title="Настройки">
+    <button class="icon-btn" onclick="openSettings()" title="Настройки и устройства">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
     </button>
-    <div class="my-id-box" onclick="copyMyId()" title="Нажмите, чтобы скопировать свой ID">
+    <div class="my-id-box" onclick="copyMyId()" title="Нажмите, чтобы скопировать ваш ID">
       <span class="my-id-text" id="myIdDisplay">...</span>
       <span class="relay-badge" id="relayDot" title="Статус сети"></span>
     </div>
@@ -479,6 +549,30 @@
   </div>
 </div>
 
+<!-- Окно запроса на объединение устройства в 1 аккаунт -->
+<div class="modal-bg" id="linkRequestModal">
+  <div class="incoming-modal-card">
+    <div class="incoming-sub" style="color:var(--accent)">Запрос привязки устройства</div>
+    <div class="incoming-avatar-box" id="linkReqAvatar">УС</div>
+    <div class="incoming-caller" id="linkReqName">Новое устройство</div>
+    <div class="incoming-type" id="linkReqSub">Хочет объединиться с вашим аккаунтом и синхронизировать чаты. Разрешить?</div>
+    <div class="incoming-actions">
+      <div class="tg-ctrl-group">
+        <button class="tg-ctrl-btn end-btn" onclick="respondLinkRequest(false)" title="Отклонить">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+        <span class="tg-ctrl-label">Отклонить</span>
+      </div>
+      <div class="tg-ctrl-group">
+        <button class="tg-ctrl-btn accept-btn" onclick="respondLinkRequest(true)" title="Разрешить">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="20 6 9 17 4 12"/></svg>
+        </button>
+        <span class="tg-ctrl-label">Разрешить</span>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- Окно входящего звонка: Принять или Отклонить -->
 <div class="modal-bg" id="incomingCallModal">
   <div class="incoming-modal-card">
@@ -503,7 +597,7 @@
   </div>
 </div>
 
-<!-- Полноэкранное меню звонка в стиле Telegram -->
+<!-- Полноэкранное меню звонка (без эмодзи) -->
 <div class="tg-call-overlay" id="tgCallOverlay">
   <video class="tg-remote-video" id="remoteVideo" autoplay playsinline></video>
   <video class="tg-local-video" id="localVideo" autoplay playsinline muted></video>
@@ -513,14 +607,7 @@
     <button class="tg-minimize-btn" onclick="minimizeCallScreen()" title="Свернуть в чат">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg>
     </button>
-
-    <div class="tg-emoji-box" id="tgCallEmojis" onclick="showEncryptionHint()" title="Ключ сквозного шифрования">
-      <span class="tg-emoji-item">🔐</span>
-      <span class="tg-emoji-item">🦊</span>
-      <span class="tg-emoji-item">🚀</span>
-      <span class="tg-emoji-item">💎</span>
-    </div>
-
+    <div class="tg-call-badge">Защищённый звонок</div>
     <div style="width:38px"></div>
   </div>
 
@@ -608,6 +695,23 @@
         <option value="0.5">Сжатое (для слабого интернета)</option>
       </select>
     </div>
+
+    <!-- Объединение устройств в 1 аккаунт -->
+    <div class="devices-section">
+      <div class="devices-title">
+        <span>Устройства аккаунта</span>
+        <span style="font-family:monospace;font-size:11px;color:var(--muted)" id="accountIdBadge"></span>
+      </div>
+      <div class="devices-sub">
+        Объедините телефон и ПК в один аккаунт: на добавляемом устройстве появится запрос подтверждения.
+      </div>
+      <div class="link-row">
+        <input type="text" id="linkDeviceIdInput" placeholder="ID добавляемого устройства">
+        <button class="btn btn-primary" style="padding:8px 12px;font-size:13px" onclick="requestDeviceLink()">Добавить</button>
+      </div>
+      <div class="device-list" id="linkedDevicesList"></div>
+    </div>
+
     <button class="btn btn-danger" onclick="resetIdentity()">Сбросить мой ID и все чаты</button>
     <div class="modal-actions">
       <button class="btn btn-ghost" onclick="closeModal('settingsModal')">Закрыть</button>
@@ -635,43 +739,51 @@ function toBase58(bytes) {
   return out.padStart(22, "1");
 }
 
-let state = JSON.parse(localStorage.getItem("p2p_v2_state") || "null");
-if (!state) {
+function genId() {
   const rnd = new Uint8Array(16);
   crypto.getRandomValues(rnd);
+  return toBase58(rnd);
+}
+
+let state = JSON.parse(localStorage.getItem("p2p_v2_state") || "null");
+if (!state) {
+  const id = genId();
   state = {
-    myId: toBase58(rnd),
+    myId: id,
+    accountId: id,
+    linkedDevices: {}, // deviceId -> { label, linkedAt }
     myName: "",
     myAvatar: "",
     photoQual: 0.75,
     chats: {}
   };
   saveState();
+} else {
+  if (!state.accountId) state.accountId = state.myId;
+  if (!state.linkedDevices) state.linkedDevices = {};
 }
+
 function saveState() {
   try { localStorage.setItem("p2p_v2_state", JSON.stringify(state)); } catch(e) {}
 }
 
 let activePeer = null;
-const peers = {}; // peerId -> { pc, dc, online, seenOnline, iceQueue, p2pTimer }
+const peers = {}; // peerId -> { pc, dc, online, seenOnline, iceQueue, p2pTimer, makingOffer, ignoreOffer, isSettingRemoteAnswerPending }
 let localStream = null;
 let mqttClient = null;
 let mqttConnected = false;
 
+let pendingLinkRequest = null; // { fromDeviceId, accountId, name, avatar, devices }
 let pendingIncomingCall = null; // { peerId, video, callerName, avatar }
 let callPeerId = null;
+let callConnected = false;
+let callTimeoutTimer = null;
+let ringtoneTimer = null;
 let isMicMuted = false;
 let isVideoEnabled = false;
 let currentFacingMode = "user";
 let callTimerInterval = null;
 let callSeconds = 0;
-
-const TG_EMOJIS = [
-  "🐶","🐱","🦊","🐻","🐼","🐨","🐯","🦁","🐮","🐷","🐸","🐵","🦄","🐝","🦋","🐢",
-  "🐙","🐬","🐳","🦈","🐊","🦅","🦉","🐺","🍎","🍊","🍋","🍉","🍇","🍓","🍒","🍑",
-  "🍍","🥑","🍕","🍔","🍩","🍪","⚽","🏀","🎾","🎸","🎮","🎲","🚀","🛸","⚓","✈️",
-  "🚲","⏰","💡","🔑","🔐","💎","👑","🎩","🌈","🔥","❄️","⚡","🌙","☀️","⭐","🍀"
-];
 
 const ICE_CFG = {
   iceServers: [
@@ -690,7 +802,7 @@ function toast(txt) {
   const el = document.getElementById("toast");
   el.textContent = txt;
   el.classList.add("show");
-  setTimeout(() => el.classList.remove("show"), 2500);
+  setTimeout(() => el.classList.remove("show"), 2600);
 }
 
 function copyMyId() {
@@ -710,24 +822,42 @@ function renderAvatarContent(containerEl, avatarDataUrl, fallbackLabel) {
   }
 }
 
+// --- Звуковой сигнал вызова (без внешних файлов) ---
+function startRingtone(isIncoming) {
+  stopRingtone();
+  const playBeep = () => {
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.value = isIncoming ? 520 : 440;
+      gain.gain.setValueAtTime(0.06, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.55);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.56);
+      setTimeout(() => ctx.close(), 700);
+    } catch (e) {}
+  };
+  playBeep();
+  ringtoneTimer = setInterval(playBeep, isIncoming ? 1800 : 2600);
+}
+
+function stopRingtone() {
+  if (ringtoneTimer) {
+    clearInterval(ringtoneTimer);
+    ringtoneTimer = null;
+  }
+}
+
 // --- Шифрование по общему секрету на базе двух ID ---
 async function getSharedAesKey(peerId) {
   const pair = [state.myId, peerId].sort().join("::secret_salt_v2::");
   const enc = new TextEncoder().encode(pair);
   const hash = await crypto.subtle.digest("SHA-256", enc);
   return crypto.subtle.importKey("raw", hash, { name: "AES-GCM" }, false, ["encrypt", "decrypt"]);
-}
-
-async function computeCallEmojis(peerId) {
-  const pair = [state.myId, peerId].sort().join("::tg_call_emojis_v1::");
-  const enc = new TextEncoder().encode(pair);
-  const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", enc));
-  return [
-    TG_EMOJIS[hash[0] % TG_EMOJIS.length],
-    TG_EMOJIS[hash[1] % TG_EMOJIS.length],
-    TG_EMOJIS[hash[2] % TG_EMOJIS.length],
-    TG_EMOJIS[hash[3] % TG_EMOJIS.length]
-  ];
 }
 
 async function encryptPayload(peerId, obj) {
@@ -771,6 +901,7 @@ function connectBroker() {
     document.getElementById("relayDot").classList.add("ok");
     mqttClient.subscribe("p2pchat/v2/inbox/" + state.myId);
     announcePresence();
+    syncWithLinkedDevices();
   });
 
   mqttClient.on("offline", () => {
@@ -787,12 +918,18 @@ function connectBroker() {
       const env = JSON.parse(payloadBuf.toString());
       if (!env.from || env.from === state.myId) return;
       const from = env.from;
+      const msg = await decryptPayload(from, env.box);
+
+      // Служебные пакеты привязки устройств не создают обычный чат
+      if (msg.t && msg.t.startsWith("dev_")) {
+        handleDevicePacket(from, msg);
+        return;
+      }
 
       if (!state.chats[from]) {
         state.chats[from] = { name: "", avatar: "", messages: [] };
         saveState();
       }
-      const msg = await decryptPayload(from, env.box);
       handleIncomingPacket(from, msg);
     } catch (e) {}
   });
@@ -805,12 +942,261 @@ async function sendSignal(peerId, obj) {
   mqttClient.publish("p2pchat/v2/inbox/" + peerId, env, { qos: 0 });
 }
 
+// --- Объединение устройств в 1 аккаунт ---
+function getDeviceName() {
+  const ua = navigator.userAgent;
+  if (/Android/i.test(ua)) return "Android устройство";
+  if (/iPhone|iPad/i.test(ua)) return "iOS устройство";
+  if (/Windows/i.test(ua)) return "ПК (Windows)";
+  if (/Mac/i.test(ua)) return "Mac";
+  if (/Linux/i.test(ua)) return "ПК (Linux)";
+  return "Браузер";
+}
+
+function requestDeviceLink() {
+  const targetId = document.getElementById("linkDeviceIdInput").value.trim();
+  if (!targetId || targetId === state.myId) {
+    toast("Введите корректный ID другого устройства");
+    return;
+  }
+  if (state.linkedDevices[targetId]) {
+    toast("Это устройство уже в вашем аккаунте");
+    return;
+  }
+  sendSignal(targetId, {
+    t: "dev_link_req",
+    accountId: state.accountId,
+    name: state.myName || getDeviceName(),
+    deviceLabel: getDeviceName(),
+    avatar: state.myAvatar || "",
+    devices: { ...state.linkedDevices, [state.myId]: { label: getDeviceName() } }
+  });
+  document.getElementById("linkDeviceIdInput").value = "";
+  toast("Запрос отправлен. Подтвердите на втором устройстве");
+}
+
+function respondLinkRequest(allowed) {
+  document.getElementById("linkRequestModal").classList.remove("open");
+  if (!pendingLinkRequest) return;
+  const req = pendingLinkRequest;
+  pendingLinkRequest = null;
+
+  if (!allowed) {
+    sendSignal(req.fromDeviceId, { t: "dev_link_reject" });
+    toast("Запрос отклонён");
+    return;
+  }
+
+  // Объединяем аккаунт: принимаем accountId инициатора и список его устройств
+  state.accountId = req.accountId;
+  const mergedDevices = { ...(req.devices || {}), ...(state.linkedDevices || {}) };
+  mergedDevices[req.fromDeviceId] = { label: req.deviceLabel || "Устройство" };
+  delete mergedDevices[state.myId];
+  state.linkedDevices = mergedDevices;
+
+  if (!state.myName && req.name) state.myName = req.name;
+  if (!state.myAvatar && req.avatar) state.myAvatar = req.avatar;
+
+  // Удаляем случайный пустой чат с этим устройством, если он создался
+  delete state.chats[req.fromDeviceId];
+
+  saveState();
+  renderChatList();
+  renderLinkedDevicesList();
+
+  // Отправляем подтверждение и полный снимок чатов обратно
+  sendSignal(req.fromDeviceId, {
+    t: "dev_link_accept",
+    accountId: state.accountId,
+    deviceLabel: getDeviceName(),
+    name: state.myName,
+    avatar: state.myAvatar || "",
+    devices: { ...state.linkedDevices, [state.myId]: { label: getDeviceName() } },
+    chats: state.chats
+  });
+
+  syncWithLinkedDevices();
+  toast("Устройства объединены в 1 аккаунт");
+}
+
+function removeLinkedDevice(devId) {
+  delete state.linkedDevices[devId];
+  saveState();
+  renderLinkedDevicesList();
+  sendSignal(devId, { t: "dev_unlink", accountId: state.accountId });
+  toast("Устройство отвязано");
+}
+
+function syncWithLinkedDevices() {
+  const devIds = Object.keys(state.linkedDevices || {});
+  if (devIds.length === 0) return;
+
+  // Собираем компактный снимок сообщений (без тяжёлых картинок, если их слишком много, или последние 60 сообщений на чат)
+  const compactChats = {};
+  Object.entries(state.chats).forEach(([peerId, chat]) => {
+    if (peerId === state.myId || state.linkedDevices[peerId]) return;
+    compactChats[peerId] = {
+      name: chat.name || "",
+      avatar: chat.avatar || "",
+      customName: !!chat.customName,
+      messages: (chat.messages || []).slice(-60)
+    };
+  });
+
+  devIds.forEach(devId => {
+    if (devId === state.myId) return;
+    sendSignal(devId, {
+      t: "dev_sync",
+      accountId: state.accountId,
+      deviceLabel: getDeviceName(),
+      name: state.myName,
+      avatar: state.myAvatar || "",
+      devices: { ...state.linkedDevices, [state.myId]: { label: getDeviceName() } },
+      chats: compactChats
+    });
+  });
+}
+
+function mergeAccountChats(incomingChats) {
+  if (!incomingChats) return false;
+  let changed = false;
+
+  Object.entries(incomingChats).forEach(([peerId, incChat]) => {
+    if (peerId === state.myId || state.linkedDevices[peerId]) return;
+
+    if (!state.chats[peerId]) {
+      state.chats[peerId] = {
+        name: incChat.name || "",
+        avatar: incChat.avatar || "",
+        customName: !!incChat.customName,
+        messages: []
+      };
+      changed = true;
+    } else {
+      if (!state.chats[peerId].name && incChat.name) {
+        state.chats[peerId].name = incChat.name;
+        changed = true;
+      }
+      if (!state.chats[peerId].avatar && incChat.avatar) {
+        state.chats[peerId].avatar = incChat.avatar;
+        changed = true;
+      }
+    }
+
+    const existingMids = new Set(state.chats[peerId].messages.map(m => String(m.mid)));
+    (incChat.messages || []).forEach(m => {
+      if (!existingMids.has(String(m.mid))) {
+        state.chats[peerId].messages.push(m);
+        existingMids.add(String(m.mid));
+        changed = true;
+      }
+    });
+  });
+
+  return changed;
+}
+
+function handleDevicePacket(from, msg) {
+  if (msg.t === "dev_link_req") {
+    pendingLinkRequest = {
+      fromDeviceId: from,
+      accountId: msg.accountId,
+      name: msg.name,
+      deviceLabel: msg.deviceLabel || "Устройство",
+      avatar: msg.avatar || "",
+      devices: msg.devices || {}
+    };
+    const title = msg.deviceLabel ? `${msg.deviceLabel} (${from.slice(0, 8)}...)` : from.slice(0, 14) + "...";
+    document.getElementById("linkReqName").textContent = title;
+    renderAvatarContent(document.getElementById("linkReqAvatar"), msg.avatar || "", msg.name || "УС");
+    document.getElementById("linkRequestModal").classList.add("open");
+  } else if (msg.t === "dev_link_reject") {
+    toast("Второе устройство отклонило запрос");
+  } else if (msg.t === "dev_link_accept") {
+    state.accountId = msg.accountId || state.accountId;
+    const mergedDevices = { ...(msg.devices || {}), ...(state.linkedDevices || {}) };
+    mergedDevices[from] = { label: msg.deviceLabel || "Устройство" };
+    delete mergedDevices[state.myId];
+    state.linkedDevices = mergedDevices;
+    delete state.chats[from];
+
+    mergeAccountChats(msg.chats);
+    saveState();
+    renderChatList();
+    renderLinkedDevicesList();
+    if (activePeer) renderMessages();
+    syncWithLinkedDevices();
+    toast("Устройство успешно добавлено в аккаунт");
+  } else if (msg.t === "dev_sync") {
+    if (!state.linkedDevices[from] && msg.accountId !== state.accountId) return;
+    if (!state.linkedDevices[from]) {
+      state.linkedDevices[from] = { label: msg.deviceLabel || "Устройство" };
+    }
+    if (msg.devices) {
+      Object.entries(msg.devices).forEach(([id, info]) => {
+        if (id !== state.myId) state.linkedDevices[id] = info;
+      });
+    }
+    if (msg.name && !state.myName) state.myName = msg.name;
+    if (msg.avatar && !state.myAvatar) state.myAvatar = msg.avatar;
+
+    const updated = mergeAccountChats(msg.chats);
+    saveState();
+    if (updated) {
+      renderChatList();
+      if (activePeer) renderMessages();
+    }
+  } else if (msg.t === "dev_unlink") {
+    if (state.linkedDevices[from]) {
+      delete state.linkedDevices[from];
+      state.accountId = state.myId;
+      saveState();
+      renderLinkedDevicesList();
+      toast("Это устройство было отвязано от аккаунта");
+    }
+  }
+}
+
+function renderLinkedDevicesList() {
+  const container = document.getElementById("linkedDevicesList");
+  const badge = document.getElementById("accountIdBadge");
+  if (!container) return;
+  if (badge) badge.textContent = "Аккаунт: " + (state.accountId || state.myId).slice(0, 8) + "...";
+
+  container.innerHTML = "";
+  const entries = Object.entries(state.linkedDevices || {});
+
+  // Текущее устройство
+  const selfDiv = document.createElement("div");
+  selfDiv.className = "device-chip";
+  selfDiv.innerHTML = `
+    <div class="device-chip-info">
+      <span class="device-chip-id">${state.myId.slice(0, 14)}... (Это устройство)</span>
+      <span class="device-chip-meta">${escapeHtml(getDeviceName())}</span>
+    </div>
+  `;
+  container.appendChild(selfDiv);
+
+  entries.forEach(([devId, info]) => {
+    const div = document.createElement("div");
+    div.className = "device-chip";
+    div.innerHTML = `
+      <div class="device-chip-info">
+        <span class="device-chip-id">${devId.slice(0, 14)}...</span>
+        <span class="device-chip-meta">${escapeHtml(info?.label || "Связанное устройство")}</span>
+      </div>
+      <button class="device-remove-btn" onclick="removeLinkedDevice('${devId}')">Удалить</button>
+    `;
+    container.appendChild(div);
+  });
+}
+
 function announcePresence() {
   Object.keys(state.chats).forEach(peerId => {
+    if (peerId === state.myId || state.linkedDevices[peerId]) return;
     sendSignal(peerId, { t: "ping", name: state.myName, avatar: state.myAvatar || "" });
     const p = peers[peerId];
     if ((!p || !p.online) && p?.seenOnline) {
-      // Если обе стороны в сети, но P2P долго не поднялся — сторона с большим ID переинициирует offer
       if (state.myId > peerId && (!p.pc || p.pc.connectionState === "failed" || p.pc.connectionState === "disconnected")) {
         initWebRTC(peerId, true);
       }
@@ -818,13 +1204,26 @@ function announcePresence() {
   });
 }
 
-setInterval(announcePresence, 3000);
+setInterval(() => {
+  announcePresence();
+  syncWithLinkedDevices();
+}, 4000);
+
 connectBroker();
 
-// --- WebRTC P2P ---
+// --- WebRTC P2P и звонки (с защитой от Glare и стабильной передачей медиа) ---
 function ensurePeerObj(peerId) {
   if (!peers[peerId]) {
-    peers[peerId] = { pc: null, dc: null, online: false, seenOnline: false, iceQueue: [], p2pTimer: null };
+    peers[peerId] = {
+      pc: null,
+      dc: null,
+      online: false,
+      seenOnline: false,
+      iceQueue: [],
+      p2pTimer: null,
+      makingOffer: false,
+      ignoreOffer: false
+    };
   }
   return peers[peerId];
 }
@@ -849,13 +1248,54 @@ function scheduleP2PFallbackNotice(peerId) {
   }, 5500);
 }
 
+function attachRemoteTrackHandlers(stream) {
+  const remoteVid = document.getElementById("remoteVideo");
+  const remoteAud = document.getElementById("remoteAudio");
+
+  remoteAud.srcObject = stream;
+  remoteAud.play().catch(() => {});
+
+  remoteVid.srcObject = stream;
+  const updateRemoteVideoVisibility = () => {
+    const vTracks = stream.getVideoTracks();
+    const hasActiveVideo = vTracks.some(t => t.readyState === "live" && !t.muted && t.enabled);
+    if (hasActiveVideo) {
+      remoteVid.classList.add("active");
+      document.getElementById("tgCallCenter").classList.add("hidden-by-video");
+    } else {
+      remoteVid.classList.remove("active");
+      document.getElementById("tgCallCenter").classList.remove("hidden-by-video");
+    }
+  };
+
+  updateRemoteVideoVisibility();
+  stream.getVideoTracks().forEach(track => {
+    track.onunmute = updateRemoteVideoVisibility;
+    track.onmute = updateRemoteVideoVisibility;
+    track.onended = updateRemoteVideoVisibility;
+  });
+  stream.onaddtrack = (ev) => {
+    if (ev.track.kind === "video") {
+      ev.track.onunmute = updateRemoteVideoVisibility;
+      ev.track.onmute = updateRemoteVideoVisibility;
+      ev.track.onended = updateRemoteVideoVisibility;
+    }
+    updateRemoteVideoVisibility();
+  };
+  stream.onremovetrack = updateRemoteVideoVisibility;
+}
+
 async function initWebRTC(peerId, isInitiator) {
   const p = ensurePeerObj(peerId);
-  if (p.pc) { try { p.pc.close(); } catch(e) {} }
+  if (p.pc) {
+    try { p.pc.close(); } catch(e) {}
+  }
 
   const pc = new RTCPeerConnection(ICE_CFG);
   p.pc = pc;
   p.iceQueue = [];
+  p.makingOffer = false;
+  p.ignoreOffer = false;
   scheduleP2PFallbackNotice(peerId);
 
   if (localStream) {
@@ -863,15 +1303,8 @@ async function initWebRTC(peerId, isInitiator) {
   }
 
   pc.ontrack = (e) => {
-    const stream = e.streams[0];
-    if (!stream) return;
-    document.getElementById("remoteAudio").srcObject = stream;
-    const remoteVid = document.getElementById("remoteVideo");
-    remoteVid.srcObject = stream;
-    if (stream.getVideoTracks().length > 0) {
-      remoteVid.classList.add("active");
-      document.getElementById("tgCallCenter").classList.add("hidden-by-video");
-    }
+    const stream = e.streams[0] || new MediaStream([e.track]);
+    attachRemoteTrackHandlers(stream);
   };
 
   pc.onicecandidate = (e) => {
@@ -883,8 +1316,14 @@ async function initWebRTC(peerId, isInitiator) {
   pc.oniceconnectionstatechange = () => {
     if (pc.iceConnectionState === "connected" || pc.iceConnectionState === "completed") {
       markPeerOnline(peerId);
-      if (callPeerId === peerId) startCallTimer();
-    } else if (pc.iceConnectionState === "failed" || pc.iceConnectionState === "disconnected") {
+      if (callPeerId === peerId && callConnected) startCallTimer();
+    } else if (pc.iceConnectionState === "failed") {
+      p.online = false;
+      updateUIStatus();
+      if (callPeerId === peerId) {
+        renegotiateWebRTC(peerId, true);
+      }
+    } else if (pc.iceConnectionState === "disconnected") {
       p.online = false;
       updateUIStatus();
     }
@@ -893,7 +1332,7 @@ async function initWebRTC(peerId, isInitiator) {
   pc.onconnectionstatechange = () => {
     if (pc.connectionState === "connected") {
       markPeerOnline(peerId);
-      if (callPeerId === peerId) startCallTimer();
+      if (callPeerId === peerId && callConnected) startCallTimer();
     } else if (["disconnected", "failed", "closed"].includes(pc.connectionState)) {
       p.online = false;
       updateUIStatus();
@@ -903,22 +1342,25 @@ async function initWebRTC(peerId, isInitiator) {
   if (isInitiator) {
     const dc = pc.createDataChannel("chat", { ordered: true });
     setupDataChannel(peerId, dc);
-    const offer = await pc.createOffer();
-    await pc.setLocalDescription(offer);
-    sendSignal(peerId, { t: "offer", sdp: offer });
+    await renegotiateWebRTC(peerId, false);
   } else {
     pc.ondatachannel = (e) => setupDataChannel(peerId, e.channel);
   }
 }
 
-async function renegotiateWebRTC(peerId) {
+async function renegotiateWebRTC(peerId, iceRestart = false) {
   const p = peers[peerId];
-  if (!p || !p.pc) return;
+  if (!p || !p.pc || p.pc.signalingState === "closed") return;
   try {
-    const offer = await p.pc.createOffer();
+    p.makingOffer = true;
+    const offer = await p.pc.createOffer(iceRestart ? { iceRestart: true } : undefined);
+    if (p.pc.signalingState !== "stable") return;
     await p.pc.setLocalDescription(offer);
-    sendSignal(peerId, { t: "offer", sdp: offer });
-  } catch (e) {}
+    sendSignal(peerId, { t: "offer", sdp: p.pc.localDescription });
+  } catch (e) {
+  } finally {
+    p.makingOffer = false;
+  }
 }
 
 function setupDataChannel(peerId, dc) {
@@ -975,21 +1417,45 @@ async function handleIncomingPacket(peerId, data) {
     if (!p.pc || p.pc.signalingState === "closed") {
       await initWebRTC(peerId, false);
     }
-    await p.pc.setRemoteDescription(new RTCSessionDescription(data.sdp));
-    for (const c of p.iceQueue) await p.pc.addIceCandidate(new RTCIceCandidate(c));
-    p.iceQueue = [];
-    const ans = await p.pc.createAnswer();
-    await p.pc.setLocalDescription(ans);
-    sendSignal(peerId, { t: "answer", sdp: ans });
-  } else if (data.t === "answer") {
-    if (p.pc) {
-      await p.pc.setRemoteDescription(new RTCSessionDescription(data.sdp));
-      for (const c of p.iceQueue) await p.pc.addIceCandidate(new RTCIceCandidate(c));
+    const pc = p.pc;
+    const polite = state.myId < peerId;
+    const offerCollision = p.makingOffer || pc.signalingState !== "stable";
+    p.ignoreOffer = !polite && offerCollision;
+    if (p.ignoreOffer) return;
+
+    try {
+      if (offerCollision) {
+        await Promise.all([
+          pc.setLocalDescription({ type: "rollback" }),
+          pc.setRemoteDescription(new RTCSessionDescription(data.sdp))
+        ]);
+      } else {
+        await pc.setRemoteDescription(new RTCSessionDescription(data.sdp));
+      }
+
+      for (const c of p.iceQueue) {
+        try { await pc.addIceCandidate(new RTCIceCandidate(c)); } catch(e) {}
+      }
       p.iceQueue = [];
+
+      const ans = await pc.createAnswer();
+      await pc.setLocalDescription(ans);
+      sendSignal(peerId, { t: "answer", sdp: pc.localDescription });
+    } catch (e) {}
+  } else if (data.t === "answer") {
+    if (p.pc && p.pc.signalingState === "have-local-offer") {
+      try {
+        await p.pc.setRemoteDescription(new RTCSessionDescription(data.sdp));
+        for (const c of p.iceQueue) {
+          try { await p.pc.addIceCandidate(new RTCIceCandidate(c)); } catch(e) {}
+        }
+        p.iceQueue = [];
+      } catch (e) {}
     }
   } else if (data.t === "ice") {
-    if (p.pc && p.pc.remoteDescription) {
-      await p.pc.addIceCandidate(new RTCIceCandidate(data.candidate));
+    if (p.ignoreOffer) return;
+    if (p.pc && p.pc.remoteDescription && p.pc.remoteDescription.type) {
+      try { await p.pc.addIceCandidate(new RTCIceCandidate(data.candidate)); } catch(e) {}
     } else {
       p.iceQueue.push(data.candidate);
     }
@@ -1006,8 +1472,20 @@ async function handleIncomingPacket(peerId, data) {
     renderChatList();
     if (activePeer === peerId) renderMessages();
     else toast("Новое сообщение");
+
+    // Синхронизируем полученное сообщение с остальными устройствами аккаунта
+    syncWithLinkedDevices();
   } else if (data.t === "call_req") {
     showIncomingCallPrompt(peerId, !!data.video, data.name || "");
+  } else if (data.t === "call_accept") {
+    if (callPeerId === peerId) {
+      stopRingtone();
+      if (callTimeoutTimer) { clearTimeout(callTimeoutTimer); callTimeoutTimer = null; }
+      callConnected = true;
+      document.getElementById("tgCallState").textContent = "Соединение...";
+      document.getElementById("callStatusText").textContent = "Соединение...";
+      if (peers[peerId]?.online) startCallTimer();
+    }
   } else if (data.t === "call_reject") {
     if (callPeerId === peerId) {
       endCall(false);
@@ -1025,6 +1503,7 @@ async function handleIncomingPacket(peerId, data) {
   } else if (data.t === "call_end") {
     if (pendingIncomingCall && pendingIncomingCall.peerId === peerId) {
       pendingIncomingCall = null;
+      stopRingtone();
       document.getElementById("incomingCallModal").classList.remove("open");
       toast("Входящий звонок отменён");
       return;
@@ -1037,7 +1516,9 @@ async function handleIncomingPacket(peerId, data) {
 }
 
 function sendDataToPeer(peerId, payload) {
-  payload.mid = state.myId.slice(0, 6) + "_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5);
+  if (!payload.mid) {
+    payload.mid = state.myId.slice(0, 6) + "_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5);
+  }
   const p = peers[peerId];
   if (p && p.dc && p.dc.readyState === "open") {
     p.dc.send(JSON.stringify(payload));
@@ -1048,7 +1529,7 @@ function sendDataToPeer(peerId, payload) {
 
 // --- Входящий звонок: Принять / Отклонить ---
 function showIncomingCallPrompt(peerId, withVideo, callerName) {
-  if (callPeerId) {
+  if (callPeerId || pendingIncomingCall) {
     sendSignal(peerId, { t: "call_reject" });
     return;
   }
@@ -1061,9 +1542,11 @@ function showIncomingCallPrompt(peerId, withVideo, callerName) {
   document.getElementById("incomingCallType").textContent = withVideo ? "Видеозвонок" : "Голосовой звонок";
   renderAvatarContent(document.getElementById("incomingAvatar"), avatar, title);
   document.getElementById("incomingCallModal").classList.add("open");
+  startRingtone(true);
 }
 
 function rejectIncomingCall() {
+  stopRingtone();
   if (!pendingIncomingCall) return;
   const peerId = pendingIncomingCall.peerId;
   pendingIncomingCall = null;
@@ -1073,6 +1556,7 @@ function rejectIncomingCall() {
 }
 
 async function acceptIncomingCall() {
+  stopRingtone();
   if (!pendingIncomingCall) return;
   const { peerId, video } = pendingIncomingCall;
   pendingIncomingCall = null;
@@ -1083,9 +1567,10 @@ async function acceptIncomingCall() {
     isMicMuted = false;
     isVideoEnabled = false;
     currentFacingMode = "user";
+    callConnected = true;
 
     localStream = await navigator.mediaDevices.getUserMedia({
-      audio: true,
+      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
       video: video ? { facingMode: currentFacingMode } : false
     });
 
@@ -1094,29 +1579,32 @@ async function acceptIncomingCall() {
       document.getElementById("localVideo").srcObject = localStream;
     }
 
-    await openCallOverlay(peerId, "Соединение...");
+    openCallOverlay(peerId, "Соединение...");
+    sendSignal(peerId, { t: "call_accept", video: isVideoEnabled });
 
-    if (!peers[peerId]?.pc || peers[peerId].pc.connectionState === "closed") {
+    const p = ensurePeerObj(peerId);
+    if (!p.pc || p.pc.connectionState === "closed" || p.pc.connectionState === "failed") {
       await initWebRTC(peerId, false);
     } else {
-      const senders = peers[peerId].pc.getSenders();
+      const senders = p.pc.getSenders();
       localStream.getTracks().forEach(t => {
-        if (!senders.some(s => s.track && s.track.kind === t.kind)) {
-          peers[peerId].pc.addTrack(t, localStream);
-        }
+        const existing = senders.find(s => s.track && s.track.kind === t.kind);
+        if (existing) existing.replaceTrack(t);
+        else p.pc.addTrack(t, localStream);
       });
-      await renegotiateWebRTC(peerId);
+      await renegotiateWebRTC(peerId, false);
     }
 
-    if (peers[peerId]?.online) startCallTimer();
+    if (p.online) startCallTimer();
   } catch (e) {
+    callConnected = false;
     sendSignal(peerId, { t: "call_reject" });
     toast("Разрешите доступ к микрофону или камере");
   }
 }
 
-// --- Исходящий звонок и меню Telegram ---
-async function openCallOverlay(peerId, statusText) {
+// --- Исходящий звонок и управление ---
+function openCallOverlay(peerId, statusText) {
   callPeerId = peerId;
   const chat = state.chats[peerId] || {};
   const title = chat.name || ("ID: " + peerId.slice(0, 10) + "...");
@@ -1124,10 +1612,6 @@ async function openCallOverlay(peerId, statusText) {
   renderAvatarContent(document.getElementById("tgCallAvatar"), chat.avatar || "", title);
   document.getElementById("tgCallState").textContent = statusText;
   document.getElementById("callStatusText").textContent = statusText;
-
-  const emojis = await computeCallEmojis(peerId);
-  const box = document.getElementById("tgCallEmojis");
-  box.innerHTML = emojis.map(e => `<span class="tg-emoji-item">${e}</span>`).join("");
 
   updateCallControlsUI();
   document.getElementById("tgCallOverlay").classList.add("open");
@@ -1146,13 +1630,11 @@ function expandCallScreen() {
   }
 }
 
-function showEncryptionHint() {
-  toast("Если эти 4 эмодзи совпадают у собеседника — звонок защищён");
-}
-
 function startCallTimer() {
   if (callTimerInterval) return;
   callSeconds = 0;
+  document.getElementById("tgCallState").textContent = "00:00";
+  document.getElementById("callStatusText").textContent = "Звонок • 00:00";
   callTimerInterval = setInterval(() => {
     callSeconds++;
     const mm = String(Math.floor(callSeconds / 60)).padStart(2, "0");
@@ -1212,25 +1694,53 @@ function updateCallControlsUI() {
 }
 
 async function startCall(withVideo = false) {
-  if (!activePeer) return;
+  if (!activePeer || callPeerId) return;
   isMicMuted = false;
   isVideoEnabled = withVideo;
   currentFacingMode = "user";
+  callConnected = false;
 
   try {
     const constraints = {
-      audio: true,
+      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
       video: withVideo ? { facingMode: currentFacingMode } : false
     };
     localStream = await navigator.mediaDevices.getUserMedia(constraints);
     if (withVideo) {
       document.getElementById("localVideo").srcObject = localStream;
     }
-    await openCallOverlay(activePeer, "Вызов...");
-    await initWebRTC(activePeer, true);
-    sendSignal(activePeer, { t: "call_req", video: withVideo, name: state.myName });
+
+    const targetPeer = activePeer;
+    openCallOverlay(targetPeer, "Вызов...");
+    startRingtone(false);
+
+    // Если P2P уже открыт — просто добавляем треки и пересогласуем, иначе создаём новое соединение
+    const p = ensurePeerObj(targetPeer);
+    if (p.pc && p.pc.connectionState === "connected") {
+      const senders = p.pc.getSenders();
+      localStream.getTracks().forEach(t => {
+        const existing = senders.find(s => s.track && s.track.kind === t.kind);
+        if (existing) existing.replaceTrack(t);
+        else p.pc.addTrack(t, localStream);
+      });
+      await renegotiateWebRTC(targetPeer, false);
+    } else {
+      await initWebRTC(targetPeer, true);
+    }
+
+    sendSignal(targetPeer, { t: "call_req", video: withVideo, name: state.myName });
+
+    // Автоотмена, если собеседник не ответил за 45 секунд
+    if (callTimeoutTimer) clearTimeout(callTimeoutTimer);
+    callTimeoutTimer = setTimeout(() => {
+      if (callPeerId === targetPeer && !callConnected) {
+        endCall(true);
+        toast("Собеседник не отвечает");
+      }
+    }, 45000);
   } catch (e) {
     isVideoEnabled = false;
+    stopRingtone();
     toast("Нет доступа к микрофону или камере");
   }
 }
@@ -1261,7 +1771,7 @@ async function toggleVideoCall() {
         const sender = p.pc.getSenders().find(s => s.track && s.track.kind === "video");
         if (sender) await sender.replaceTrack(videoTrack);
         else p.pc.addTrack(videoTrack, localStream);
-        await renegotiateWebRTC(callPeerId);
+        await renegotiateWebRTC(callPeerId, false);
       }
 
       isVideoEnabled = true;
@@ -1279,7 +1789,7 @@ async function toggleVideoCall() {
       const sender = p.pc.getSenders().find(s => s.track && s.track.kind === "video");
       if (sender) {
         try { p.pc.removeTrack(sender); } catch(e) {}
-        await renegotiateWebRTC(callPeerId);
+        await renegotiateWebRTC(callPeerId, false);
       }
     }
     document.getElementById("localVideo").srcObject = null;
@@ -1320,6 +1830,11 @@ async function switchCamera() {
 }
 
 function endCall(notify) {
+  stopRingtone();
+  if (callTimeoutTimer) {
+    clearTimeout(callTimeoutTimer);
+    callTimeoutTimer = null;
+  }
   const target = callPeerId || activePeer;
   if (notify && target) sendSignal(target, { t: "call_end" });
   if (localStream) {
@@ -1328,6 +1843,7 @@ function endCall(notify) {
   }
   stopCallTimer();
   callPeerId = null;
+  callConnected = false;
   isMicMuted = false;
   isVideoEnabled = false;
   currentFacingMode = "user";
@@ -1349,8 +1865,9 @@ function sendText() {
   if (!txt) return;
   inp.value = "";
 
+  const mid = state.myId.slice(0, 6) + "_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5);
   const msg = {
-    mid: Date.now() + "_" + Math.random(),
+    mid,
     me: true,
     type: "msg",
     content: txt,
@@ -1360,7 +1877,8 @@ function sendText() {
   saveState();
   renderMessages();
   renderChatList();
-  sendDataToPeer(activePeer, { t: "msg", content: txt });
+  sendDataToPeer(activePeer, { mid, t: "msg", content: txt });
+  syncWithLinkedDevices();
 }
 
 function handlePhoto(e) {
@@ -1378,8 +1896,9 @@ function handlePhoto(e) {
       canvas.getContext("2d").drawImage(img, 0, 0, w, h);
       const dataUrl = canvas.toDataURL("image/jpeg", Number(state.photoQual));
 
+      const mid = state.myId.slice(0, 6) + "_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5);
       state.chats[activePeer].messages.push({
-        mid: Date.now() + "_" + Math.random(),
+        mid,
         me: true,
         type: "img",
         content: dataUrl,
@@ -1388,7 +1907,8 @@ function handlePhoto(e) {
       saveState();
       renderMessages();
       renderChatList();
-      sendDataToPeer(activePeer, { t: "img", content: dataUrl });
+      sendDataToPeer(activePeer, { mid, t: "img", content: dataUrl });
+      syncWithLinkedDevices();
     };
     img.src = ev.target.result;
   };
@@ -1401,6 +1921,7 @@ function updateUIStatus(relayFallback = false) {
   renderChatList();
   if (!activePeer) return;
   const chat = state.chats[activePeer];
+  if (!chat) return;
   const p = peers[activePeer];
   const title = chat.name || ("ID: " + activePeer.slice(0, 10) + "...");
   document.getElementById("peerTitle").textContent = title;
@@ -1424,7 +1945,7 @@ function updateUIStatus(relayFallback = false) {
 function renderChatList() {
   const list = document.getElementById("chatList");
   list.innerHTML = "";
-  const ids = Object.keys(state.chats);
+  const ids = Object.keys(state.chats).filter(id => id !== state.myId && !state.linkedDevices[id]);
   if (ids.length === 0) {
     list.innerHTML = '<div class="empty-state" style="margin-top:40px">Нет чатов</div>';
     return;
@@ -1530,12 +2051,13 @@ function openNewChat() {
 function createChat() {
   const id = document.getElementById("newPeerId").value.trim();
   const name = document.getElementById("newPeerName").value.trim();
-  if (!id || id === state.myId) { toast("Некорректный ID"); return; }
+  if (!id || id === state.myId || state.linkedDevices[id]) { toast("Некорректный ID"); return; }
   if (!state.chats[id]) state.chats[id] = { name, avatar: "", customName: !!name, messages: [] };
   else if (name) { state.chats[id].name = name; state.chats[id].customName = true; }
   saveState();
   closeModal("newChatModal");
   selectChat(id);
+  syncWithLinkedDevices();
 }
 
 function deleteCurrentChat() {
@@ -1557,6 +2079,7 @@ function openSettings() {
   document.getElementById("setMyName").value = state.myName || "";
   document.getElementById("setPhotoQual").value = String(state.photoQual || 0.75);
   renderAvatarContent(document.getElementById("myAvatarPreview"), tempAvatarData, state.myName || "Я");
+  renderLinkedDevicesList();
   document.getElementById("settingsModal").classList.add("open");
 }
 
@@ -1598,6 +2121,7 @@ function saveSettings() {
   closeModal("settingsModal");
   toast("Сохранено");
   announcePresence();
+  syncWithLinkedDevices();
   Object.keys(peers).forEach(peerId => {
     if (peers[peerId]?.dc?.readyState === "open") {
       peers[peerId].dc.send(JSON.stringify({ t: "hello", name: state.myName, avatar: state.myAvatar || "" }));
@@ -1615,7 +2139,7 @@ function closeModal(id) {
 }
 
 function escapeHtml(s) {
-  return s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
 </script>
 </body>
